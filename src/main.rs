@@ -1,13 +1,19 @@
 mod app;
 mod config;
+mod events;
 mod tz;
 mod ui;
 
-use app::App;
-use config::Config;
+use crossterm::{
+    execute,
+    terminal::{disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen},
+};
+use ratatui::{backend::CrosstermBackend, Terminal};
+use std::io;
 
 fn main() -> anyhow::Result<()> {
-    let cfg = Config::load()?;
+    let cfg = config::Config::load()?;
+
     let locations = if cfg.locations.is_empty() {
         vec![
             config::Location { name: "Kansas City".into(), timezone: "America/Chicago".into() },
@@ -16,7 +22,40 @@ fn main() -> anyhow::Result<()> {
     } else {
         cfg.locations
     };
-    let _app = App::new(locations)?;
-    println!("worldtime loaded {} locations", _app.locations.len());
-    Ok(())
+
+    let mut app = app::App::new(locations)?;
+
+    // Setup terminal
+    enable_raw_mode()?;
+    let mut stdout = io::stdout();
+    execute!(stdout, EnterAlternateScreen)?;
+    let backend = CrosstermBackend::new(stdout);
+    let mut terminal = Terminal::new(backend)?;
+
+    let result = run_app(&mut terminal, &mut app);
+
+    // Restore terminal — always run even if error
+    disable_raw_mode()?;
+    execute!(terminal.backend_mut(), LeaveAlternateScreen)?;
+    terminal.show_cursor()?;
+
+    result
+}
+
+fn run_app<B: ratatui::backend::Backend>(
+    terminal: &mut Terminal<B>,
+    app: &mut app::App,
+) -> anyhow::Result<()> {
+    loop {
+        terminal.draw(|f| ui::render(f, app))?;
+
+        match events::poll_event()? {
+            events::Action::Quit => return Ok(()),
+            events::Action::NextDay => app.next_day(),
+            events::Action::PrevDay => app.prev_day(),
+            events::Action::Today => app.jump_to_today(),
+            events::Action::Help => { /* TODO: help overlay in future task */ }
+            events::Action::None => {}
+        }
+    }
 }
