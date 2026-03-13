@@ -1,6 +1,7 @@
 mod app;
 mod config;
 mod tz;
+mod ui;
 
 use app::App;
 use config::Config;
