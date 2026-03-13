@@ -9,16 +9,16 @@ use chrono::{Local, Timelike};
 use crate::app::App;
 use crate::tz::{day_period, hour_cells, weekend_conflicts, DayPeriod};
 
-pub fn period_color(period: DayPeriod) -> Color {
+pub fn period_color(period: DayPeriod, theme: &crate::theme::Theme) -> Color {
     match period {
-        DayPeriod::Night => Color::Rgb(10, 10, 40),
-        DayPeriod::Dawn  => Color::Rgb(120, 60, 40),
-        DayPeriod::Day   => Color::Rgb(200, 180, 80),
-        DayPeriod::Dusk  => Color::Rgb(160, 70, 30),
+        DayPeriod::Night => theme.palette[0],  // base00 - darkest bg
+        DayPeriod::Dawn  => theme.palette[9],  // base09 - orange
+        DayPeriod::Day   => theme.palette[10], // base0A - yellow
+        DayPeriod::Dusk  => theme.palette[8],  // base08 - red/orange
     }
 }
 
-pub fn render(f: &mut Frame, app: &App) {
+pub fn render(f: &mut Frame, app: &App, theme: &crate::theme::Theme) {
     let current_hour = Local::now().hour();
     let area = f.area();
 
@@ -47,9 +47,9 @@ pub fn render(f: &mut Frame, app: &App) {
         .chain(std::iter::once(Cell::from("Now")))
         .chain((0u32..24).map(|h| {
             let style = if h == current_hour && app.display_date == app.today {
-                Style::default().add_modifier(Modifier::REVERSED | Modifier::BOLD)
+                Style::default().bg(theme.palette[13]).fg(theme.palette[0]).add_modifier(Modifier::BOLD)
             } else {
-                Style::default()
+                Style::default().fg(theme.palette[5])
             };
             Cell::from(format!("{:02}", h)).style(style)
         }))
@@ -69,7 +69,7 @@ pub fn render(f: &mut Frame, app: &App) {
 
         let hour_cells_rendered: Vec<Cell> = cells_data.iter().enumerate().map(|(h, cell)| {
             let period = day_period(cell.local_hour);
-            let bg = period_color(period);
+            let bg = period_color(period, theme);
             let mut style = Style::default().bg(bg).fg(Color::White);
             if cell.is_weekend {
                 style = style.fg(Color::LightGreen);
@@ -138,16 +138,17 @@ mod tests {
 
     #[test]
     fn test_period_to_color_is_distinct() {
-        let night = period_color(DayPeriod::Night);
-        let day   = period_color(DayPeriod::Day);
+        let theme = crate::theme::Theme::default();
+        let night = period_color(DayPeriod::Night, &theme);
+        let day   = period_color(DayPeriod::Day, &theme);
         assert_ne!(night, day);
     }
 
     #[test]
     fn test_all_periods_have_color() {
+        let theme = crate::theme::Theme::default();
         let periods = [DayPeriod::Night, DayPeriod::Dawn, DayPeriod::Day, DayPeriod::Dusk];
-        let colors: Vec<Color> = periods.iter().map(|p| period_color(*p)).collect();
-        // All four colors should be distinct
+        let colors: Vec<Color> = periods.iter().map(|p| period_color(*p, &theme)).collect();
         for i in 0..colors.len() {
             for j in (i+1)..colors.len() {
                 assert_ne!(colors[i], colors[j], "periods {:?} and {:?} have same color", periods[i], periods[j]);

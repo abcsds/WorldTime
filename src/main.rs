@@ -1,6 +1,7 @@
 mod app;
 mod config;
 mod events;
+mod theme;
 mod tz;
 mod ui;
 
@@ -13,6 +14,7 @@ use std::io;
 
 fn main() -> anyhow::Result<()> {
     let cfg = config::Config::load()?;
+    let theme = theme::load_from_env();
 
     let locations = if cfg.locations.is_empty() {
         vec![
@@ -32,7 +34,7 @@ fn main() -> anyhow::Result<()> {
     let backend = CrosstermBackend::new(stdout);
     let mut terminal = Terminal::new(backend)?;
 
-    let result = run_app(&mut terminal, &mut app);
+    let result = run_app(&mut terminal, &mut app, &theme);
 
     // Restore terminal — always run even if error
     disable_raw_mode()?;
@@ -45,9 +47,10 @@ fn main() -> anyhow::Result<()> {
 fn run_app<B: ratatui::backend::Backend>(
     terminal: &mut Terminal<B>,
     app: &mut app::App,
+    theme: &theme::Theme,
 ) -> anyhow::Result<()> {
     loop {
-        terminal.draw(|f| ui::render(f, app))?;
+        terminal.draw(|f| ui::render(f, app, theme))?;
 
         match events::poll_event()? {
             events::Action::Quit => return Ok(()),
