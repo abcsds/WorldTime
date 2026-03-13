@@ -1,4 +1,5 @@
 mod config;
+mod tz;
 use config::Config;
 
 fn main() -> anyhow::Result<()> {
