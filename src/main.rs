@@ -1,4 +1,8 @@
+mod config;
+use config::Config;
+
 fn main() -> anyhow::Result<()> {
-    println!("worldtime");
+    let _cfg = Config::load()?;
+    println!("worldtime loaded");
     Ok(())
 }
