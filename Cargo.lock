@@ -1344,6 +1344,7 @@ dependencies = [
  "chrono-tz",
  "crossterm",
  "dirs",
+ "iana-time-zone",
  "ratatui",
  "serde",
  "tempfile",
