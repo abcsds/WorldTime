@@ -26,9 +26,16 @@ pub fn home_to_utc(display_date: NaiveDate, h: u32, home_tz: Tz) -> DateTime<Utc
         chrono::MappedLocalTime::Ambiguous(earliest, _) => earliest,
         // DST spring-forward: this local time doesn't exist — use the moment right after the gap
         chrono::MappedLocalTime::None => {
-            let naive_next = display_date
-                .and_hms_opt(h + 1, 0, 0)
-                .expect("h < 23, so h+1 is valid");
+            // h:00 doesn't exist in this TZ on this date (spring-forward gap).
+            // Use the start of the next valid moment: h+1:00, or midnight of next day if h==23.
+            let (fallback_date, fallback_h) = if h < 23 {
+                (display_date, h + 1)
+            } else {
+                (display_date.succ_opt().unwrap_or(display_date), 0)
+            };
+            let naive_next = fallback_date
+                .and_hms_opt(fallback_h, 0, 0)
+                .expect("fallback hour is always 0-23, valid time");
             home_tz
                 .from_local_datetime(&naive_next)
                 .earliest()
@@ -235,5 +242,28 @@ mod tests {
         let date = chrono::NaiveDate::from_ymd_opt(2026, 1, 9).unwrap(); // Winter (CST not CDT)
         let utc = home_to_utc(date, 14, home);
         assert_eq!(utc.hour(), 20, "14:00 CST = 20:00 UTC");
+    }
+
+    #[test]
+    fn test_home_to_utc_spring_forward_h23_does_not_panic() {
+        // Regression test: home_to_utc(date, 23, tz) must not panic when the local
+        // h=23:00 falls inside a spring-forward gap.
+        //
+        // America/Godthab (Greenland) springs forward by 1 hour at 22:00 local time
+        // on 2026-03-28, making 23:00 local non-existent (MappedLocalTime::None).
+        // The old code did `and_hms_opt(h + 1, 0, 0)` which returns None for h=23
+        // (24:00 is invalid) and then `.expect()` would panic.
+        //
+        // The fix: when h==23, fall back to 00:00 of the next day instead.
+        use chrono::Timelike;
+        let home = parse_tz("America/Godthab").unwrap(); // WGT/WGST, spring-forward at 22:00 WGT
+        let date = chrono::NaiveDate::from_ymd_opt(2026, 3, 28).unwrap(); // spring-forward date
+        // h=23 is in the gap (23:00 doesn't exist on this date in this TZ)
+        let utc = home_to_utc(date, 23, home);
+        // Result must be a valid UTC time.
+        // After spring-forward, clocks are at WGST (UTC-1).
+        // Fallback: 00:00 WGST on 2026-03-29 = 01:00 UTC.
+        assert!(utc.hour() < 24, "h=23 spring-forward must produce a valid UTC hour");
+        assert_eq!(utc.hour(), 1, "00:00 WGST (UTC-1) on 2026-03-29 = 01:00 UTC");
     }
 }

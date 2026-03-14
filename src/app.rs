@@ -3,27 +3,21 @@ use chrono_tz::Tz;
 use crate::config::Location;
 use crate::tz::parse_tz;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ViewMode {
-    Transposed,
-    Full,
-}
-
 pub struct App {
-    /// The machine's local timezone (always row 0).
+    /// The machine's local timezone (always column 0).
     pub home_tz: Tz,
-    /// Display name for the home row. From config `home_name`, else IANA identifier.
+    /// Display name for the home column. From config `home_name`, else IANA identifier.
     pub home_name: String,
-    /// Non-home location rows (parsed).
+    /// Optional 2-char code for the home column header. From config `home_code`.
+    pub home_code: Option<String>,
+    /// Non-home location columns (parsed).
     pub locations: Vec<(Location, Tz)>,
     pub display_date: NaiveDate,
     pub today: NaiveDate,
     pub show_help: bool,
-    /// Current view mode. Default: Transposed.
-    pub view_mode: ViewMode,
-    /// Focused hour row in transposed view (0–23).
+    /// Focused hour row (0–23).
     pub focused_row: usize,
-    /// Horizontal column scroll offset in transposed view.
+    /// Horizontal column scroll offset.
     pub col_offset: usize,
 }
 
@@ -32,10 +26,12 @@ impl App {
     /// - `locations`: non-home locations from config (or defaults).
     /// - `home_name_override`: value of `config.home_name`.
     /// - `home_tz_override`: value of `config.home_timezone` (IANA string).
+    /// - `home_code_override`: value of `config.home_code`.
     pub fn new(
         locations: Vec<Location>,
         home_name_override: Option<String>,
         home_tz_override: Option<String>,
+        home_code_override: Option<String>,
     ) -> anyhow::Result<Self> {
         let today = Local::now().date_naive();
         let focused_row = Local::now().hour() as usize;
@@ -64,11 +60,11 @@ impl App {
         Ok(Self {
             home_tz,
             home_name,
+            home_code: home_code_override,
             locations: parsed_locations,
             display_date: today,
             today,
             show_help: false,
-            view_mode: ViewMode::Transposed,
             focused_row,
             col_offset: 0,
         })
@@ -93,11 +89,11 @@ impl App {
         Self {
             home_tz,
             home_name: home_name.to_string(),
+            home_code: None,
             locations: parsed,
             display_date: date,
             today: date,
             show_help: false,
-            view_mode: ViewMode::Transposed,
             focused_row: 0,
             col_offset: 0,
         }
@@ -111,13 +107,6 @@ impl App {
     }
     pub fn toggle_help(&mut self) { self.show_help = !self.show_help; }
     pub fn dismiss_help(&mut self) { self.show_help = false; }
-
-    pub fn toggle_view(&mut self) {
-        self.view_mode = match self.view_mode {
-            ViewMode::Transposed => ViewMode::Full,
-            ViewMode::Full => ViewMode::Transposed,
-        };
-    }
 
     pub fn scroll_row_up(&mut self) {
         if self.focused_row > 0 {
@@ -185,37 +174,20 @@ mod tests {
 
     #[test]
     fn test_home_tz_is_always_set() {
-        let app = App::new(vec![], None, None).unwrap();
+        let app = App::new(vec![], None, None, None).unwrap();
         let _ = app.home_tz;
     }
 
     #[test]
     fn test_home_name_uses_config_if_set() {
-        let app = App::new(vec![], Some("My Home".into()), None).unwrap();
+        let app = App::new(vec![], Some("My Home".into()), None, None).unwrap();
         assert_eq!(app.home_name, "My Home");
     }
 
     #[test]
     fn test_home_name_falls_back_to_iana_if_none() {
-        let app = App::new(vec![], None, None).unwrap();
+        let app = App::new(vec![], None, None, None).unwrap();
         assert!(!app.home_name.is_empty());
-    }
-
-    #[test]
-    fn test_default_view_mode_is_transposed() {
-        let app = make_app();
-        assert!(matches!(app.view_mode, crate::app::ViewMode::Transposed));
-    }
-
-    #[test]
-    fn test_toggle_view_cycles() {
-        let mut app = make_app();
-        // Transposed → Full
-        app.toggle_view();
-        assert!(matches!(app.view_mode, crate::app::ViewMode::Full));
-        // Full → Transposed
-        app.toggle_view();
-        assert!(matches!(app.view_mode, crate::app::ViewMode::Transposed));
     }
 
     #[test]

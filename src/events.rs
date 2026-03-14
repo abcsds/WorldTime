@@ -7,7 +7,6 @@ pub enum Action {
     Today,
     Help,
     Quit,
-    ToggleView,
     ScrollUp,
     ScrollDown,
     ScrollLeft,
@@ -28,7 +27,6 @@ pub fn poll_event() -> anyhow::Result<Action> {
                 (KeyCode::Char(']'), _) => Action::NextDay,
                 (KeyCode::Char('['), _) => Action::PrevDay,
                 (KeyCode::Char('t'), _) => Action::Today,
-                (KeyCode::Char('f'), _) => Action::ToggleView,
                 (KeyCode::Char('h'), _) | (KeyCode::Char('?'), _) => Action::Help,
                 _ => Action::None,
             });
@@ -48,7 +46,6 @@ mod tests {
         let _ = Action::Today;
         let _ = Action::Help;
         let _ = Action::Quit;
-        let _ = Action::ToggleView;
         let _ = Action::ScrollUp;
         let _ = Action::ScrollDown;
         let _ = Action::ScrollLeft;

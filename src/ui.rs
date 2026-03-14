@@ -5,7 +5,6 @@ use ratatui::{
     widgets::{Block, Borders, Cell, Paragraph, Row, Table},
     Frame,
 };
-use chrono::{Local, Timelike, Offset};
 use crate::app::App;
 use crate::tz::{day_period, home_anchored_row, weekend_conflicts, DayPeriod};
 
@@ -60,16 +59,13 @@ pub fn location_code(name: &str, code: &Option<String>) -> String {
     }
 }
 
-/// Returns the 2-char display code for the home row.
+/// Returns the 2-char display code for the home column.
 pub fn home_code(home_name: &str) -> String {
     home_name.chars().take(2).collect::<String>().to_uppercase()
 }
 
 pub fn render(f: &mut Frame, app: &App, theme: &crate::theme::Theme) {
-    match app.view_mode {
-        crate::app::ViewMode::Transposed => render_transposed(f, app, theme),
-        crate::app::ViewMode::Full => render_full(f, app, theme),
-    }
+    render_transposed(f, app, theme);
 }
 
 fn render_transposed(f: &mut Frame, app: &App, theme: &crate::theme::Theme) {
@@ -133,8 +129,13 @@ fn render_transposed(f: &mut Frame, app: &App, theme: &crate::theme::Theme) {
         if ci == 0 {
             let cells = home_anchored_row(app.display_date, app.home_tz, app.home_tz);
             let home_now = now.with_timezone(&app.home_tz);
+            let code = if let Some(ref c) = app.home_code {
+                c.chars().take(2).collect::<String>().to_uppercase()
+            } else {
+                home_code(&app.home_name)
+            };
             ColData {
-                code: format!("🏠{}", home_code(&app.home_name)),
+                code: format!("🏠{}", code),
                 delta_str: " ±0h".to_string(),
                 now_str: home_now.format("%H:%M").to_string(),
                 cells,
@@ -252,129 +253,6 @@ fn render_transposed(f: &mut Frame, app: &App, theme: &crate::theme::Theme) {
     f.render_widget(table, chunks[1]);
 
     // Footer
-    render_calendar_footer_transposed(f, app, chunks[2]);
-
-    if app.show_help {
-        render_help_overlay(f, app, theme);
-    }
-}
-
-fn render_full(f: &mut Frame, app: &App, theme: &crate::theme::Theme) {
-    let current_hour = Local::now().hour();
-    let area = f.area();
-
-    let chunks = Layout::default()
-        .direction(Direction::Vertical)
-        .constraints([
-            Constraint::Length(1),
-            Constraint::Min(3),
-            Constraint::Length(3),
-        ])
-        .split(area);
-
-    // Title bar
-    let title_line = Line::from(vec![
-        Span::styled(" wt — World Time  ", Style::default().add_modifier(Modifier::BOLD)),
-        Span::raw(format!("  {}  ", app.display_date.format("%Y-%m-%d %A"))),
-    ]);
-    f.render_widget(Paragraph::new(title_line), chunks[0]);
-
-    // Compute weekend conflicts across all timezones
-    let mut all_tzs: Vec<chrono_tz::Tz> = vec![app.home_tz];
-    all_tzs.extend(app.locations.iter().map(|(_, tz)| *tz));
-    let conflicts = weekend_conflicts(app.display_date, app.home_tz, &all_tzs);
-
-    // Build table header
-    let header_cells: Vec<Cell> = std::iter::once(Cell::from("Location"))
-        .chain(std::iter::once(Cell::from("Δ")))
-        .chain(std::iter::once(Cell::from("Now")))
-        .chain((0u32..24).map(|h| {
-            let style = if h == current_hour && app.display_date == app.today {
-                Style::default().bg(theme.palette[13]).fg(theme.palette[0]).add_modifier(Modifier::BOLD)
-            } else {
-                Style::default().fg(theme.palette[5])
-            };
-            Cell::from(format!("{:02}", h)).style(style)
-        }))
-        .collect();
-    let header = Row::new(header_cells).style(Style::default().add_modifier(Modifier::BOLD));
-
-    // Build home row (row 0)
-    let home_cells_data = home_anchored_row(app.display_date, app.home_tz, app.home_tz);
-    let home_now = Local::now().with_timezone(&app.home_tz);
-    let home_now_str = home_now.format("%H:%M %Z").to_string();
-    let home_name_cell = Cell::from(format!("{} 🏠", app.home_name));
-    let home_delta_cell = Cell::from(" ±0h");
-    let home_now_cell = Cell::from(home_now_str);
-    let home_hour_cells: Vec<Cell> = home_cells_data.iter().enumerate().map(|(h, cell)| {
-        let period = day_period(cell.local_hour);
-        let bg = period_color(period, theme);
-        let fg = period_fg(period, theme);
-        let mut style = Style::default().bg(bg).fg(fg);
-        if cell.is_weekend {
-            style = style.fg(theme.weekend_fg(bg)); // base0B green, contrast-adjusted
-        }
-        if h as u32 == current_hour && app.display_date == app.today {
-            style = style.add_modifier(Modifier::REVERSED);
-        }
-        let label = if conflicts[h] { "⚠ ".to_string() } else { format!("{:02}", cell.local_hour) };
-        Cell::from(label).style(style)
-    }).collect();
-    let mut home_row_cells = vec![home_name_cell, home_delta_cell, home_now_cell];
-    home_row_cells.extend(home_hour_cells);
-    let home_row = Row::new(home_row_cells);
-
-    // Build location rows
-    let loc_rows: Vec<Row> = app.locations.iter().map(|(loc, tz)| {
-        let cells_data = home_anchored_row(app.display_date, app.home_tz, *tz);
-        let now_in_tz = Local::now().with_timezone(tz);
-        let indicator = date_indicator(app.display_date, now_in_tz.date_naive());
-        let now_str = format!("{}{}", now_in_tz.format("%H:%M %Z"), indicator);
-
-        // Compute offset: loc_tz UTC offset minus home_tz UTC offset at current moment
-        let loc_offset_secs = Local::now().with_timezone(tz).offset().fix().local_minus_utc();
-        let home_offset_secs = Local::now().with_timezone(&app.home_tz).offset().fix().local_minus_utc();
-        let delta_hours = (loc_offset_secs - home_offset_secs) / 3600;
-        let delta_str = format_offset(delta_hours);
-
-        let name_cell = Cell::from(loc.name.clone());
-        let delta_cell = Cell::from(delta_str);
-        let now_cell = Cell::from(now_str);
-        let hour_cells_rendered: Vec<Cell> = cells_data.iter().enumerate().map(|(h, cell)| {
-            let period = day_period(cell.local_hour);
-            let bg = period_color(period, theme);
-            let fg = period_fg(period, theme);
-            let mut style = Style::default().bg(bg).fg(fg);
-            if cell.is_weekend {
-                style = style.fg(theme.weekend_fg(bg)); // base0B green, contrast-adjusted
-            }
-            if h as u32 == current_hour && app.display_date == app.today {
-                style = style.add_modifier(Modifier::REVERSED);
-            }
-            let label = if conflicts[h] { "⚠ ".to_string() } else { format!("{:02}", cell.local_hour) };
-            Cell::from(label).style(style)
-        }).collect();
-        let mut all_cells = vec![name_cell, delta_cell, now_cell];
-        all_cells.extend(hour_cells_rendered);
-        Row::new(all_cells)
-    }).collect();
-
-    let mut rows: Vec<Row> = vec![home_row];
-    rows.extend(loc_rows);
-
-    let widths: Vec<Constraint> = std::iter::once(Constraint::Length(20))  // Location
-        .chain(std::iter::once(Constraint::Length(5)))   // Δ
-        .chain(std::iter::once(Constraint::Length(12)))  // Now
-        .chain((0..24).map(|_| Constraint::Length(3)))   // Hour cells
-        .collect();
-
-    let table = Table::new(rows, widths)
-        .header(header)
-        .block(Block::default().borders(Borders::ALL).title(" Timezones "));
-
-    f.render_widget(table, chunks[1]);
-
-    // Calendar footer
     render_calendar_footer(f, app, chunks[2]);
 
     if app.show_help {
@@ -382,7 +260,7 @@ fn render_full(f: &mut Frame, app: &App, theme: &crate::theme::Theme) {
     }
 }
 
-fn render_calendar_footer_transposed(f: &mut Frame, app: &App, area: Rect) {
+fn render_calendar_footer(f: &mut Frame, app: &App, area: Rect) {
     use chrono::{Datelike, Duration};
     let dates: Vec<chrono::NaiveDate> = (-2i64..=2)
         .map(|d| app.display_date + Duration::days(d))
@@ -406,34 +284,7 @@ fn render_calendar_footer_transposed(f: &mut Frame, app: &App, area: Rect) {
             spans.push(Span::raw(label));
         }
     }
-    spans.push(Span::raw("  ▶   []:day  ↑↓:row  ←→:col  f:full  q:quit  ?:help"));
-
-    let line = Line::from(spans);
-    let block = Block::default().borders(Borders::ALL).title(" Calendar ");
-    let para = Paragraph::new(line).block(block);
-    f.render_widget(para, area);
-}
-
-fn render_calendar_footer(f: &mut Frame, app: &App, area: Rect) {
-    use chrono::{Datelike, Duration};
-    let dates: Vec<chrono::NaiveDate> = (-2i64..=2).map(|d| app.display_date + Duration::days(d)).collect();
-    let mut spans: Vec<Span> = vec![Span::raw(" ◀  ")];
-    for d in &dates {
-        let is_current = *d == app.display_date;
-        let is_today   = *d == app.today;
-        let label = format!(
-            " {} {:02} {} ",
-            d.format("%a"),
-            d.day(),
-            if is_today { "★" } else { " " }
-        );
-        if is_current {
-            spans.push(Span::styled(label, Style::default().add_modifier(Modifier::REVERSED | Modifier::BOLD)));
-        } else {
-            spans.push(Span::raw(label));
-        }
-    }
-    spans.push(Span::raw("  ▶   q:quit  t:today  ?:help"));
+    spans.push(Span::raw("  ▶   []:day  ↑↓:row  ←→:col  t:today  q:quit  ?:help"));
 
     let line = Line::from(spans);
     let block = Block::default().borders(Borders::ALL).title(" Calendar ");
@@ -445,9 +296,13 @@ fn render_help_overlay(f: &mut Frame, app: &App, theme: &crate::theme::Theme) {
     use ratatui::widgets::Clear;
 
     // Build the location legend lines first so we know how many there are.
-    // Home row + each configured location.
+    // Home column + each configured location.
     let mut legend_lines: Vec<Line> = Vec::new();
-    let home_c = home_code(&app.home_name);
+    let home_c = if let Some(ref c) = app.home_code {
+        c.chars().take(2).collect::<String>().to_uppercase()
+    } else {
+        home_code(&app.home_name)
+    };
     legend_lines.push(Line::from(format!("  🏠{}  {}", home_c, app.home_name)));
     for (loc, _tz) in &app.locations {
         let c = location_code(&loc.name, &loc.code);
@@ -455,9 +310,8 @@ fn render_help_overlay(f: &mut Frame, app: &App, theme: &crate::theme::Theme) {
     }
 
     // Fixed lines count: title(1) + blank(1) + LOCATIONS header(1) + legend + blank(1)
-    //   + TRANSPOSED header(1) + 5 lines + blank(1) + FULL header(1) + 2 lines + blank(1)
-    //   + q line + ? line + blank(1) + config(1) + blank(1) + close(1) = 19 fixed lines
-    let fixed_lines: u16 = 19;
+    //   + KEYS header(1) + 6 key lines + blank(1) + config(1) + blank(1) + close(1) = 15 fixed lines
+    let fixed_lines: u16 = 15;
     let h = fixed_lines + legend_lines.len() as u16;
 
     let area = f.area();
@@ -476,17 +330,11 @@ fn render_help_overlay(f: &mut Frame, app: &App, theme: &crate::theme::Theme) {
     text.extend(legend_lines);
     text.extend(vec![
         Line::from(""),
-        Line::from(Span::styled("  TRANSPOSED VIEW (default)", Style::default().add_modifier(Modifier::BOLD))),
+        Line::from(Span::styled("  KEYS", Style::default().add_modifier(Modifier::BOLD))),
         Line::from("  ↑ / ↓        Move focused hour row"),
         Line::from("  ← / →        Scroll location columns"),
         Line::from("  [ / ]        Previous / next day"),
         Line::from("  t            Jump to today"),
-        Line::from("  f            Switch to full view"),
-        Line::from(""),
-        Line::from(Span::styled("  FULL VIEW (press f to switch)", Style::default().add_modifier(Modifier::BOLD))),
-        Line::from("  ← / →        Previous / next day"),
-        Line::from("  f            Switch to transposed view"),
-        Line::from(""),
         Line::from("  q / Ctrl+C   Quit"),
         Line::from("  ? / h        Show / hide this help"),
         Line::from(""),

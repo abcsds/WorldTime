@@ -4,6 +4,8 @@ use serde::{Deserialize, Serialize};
 pub struct Config {
     pub home_timezone: Option<String>,
     pub home_name: Option<String>,
+    /// Optional 2-char code shown in the home column header.
+    pub home_code: Option<String>,
     #[serde(default)]
     pub locations: Vec<Location>,
 }
@@ -39,7 +41,7 @@ impl Config {
 [[locations]]
 name = "Seoul"
 timezone = "Asia/Seoul"
-# Optional: 2-char code for transposed view column header (e.g. "SE").
+# Optional: 2-char code for the column header (e.g. "SE").
 # code = "SE"
 
 [[locations]]
@@ -129,6 +131,20 @@ timezone = "Asia/Seoul"
 "#;
         let cfg: Config = toml::from_str(toml_str).unwrap();
         assert_eq!(cfg.home_name, Some("My Office".to_string()));
+    }
+
+    #[test]
+    fn test_home_code_parsed() {
+        let toml_str = r#"
+home_name = "Graz"
+home_code = "GZ"
+
+[[locations]]
+name = "Kansas City"
+timezone = "America/Chicago"
+"#;
+        let cfg: Config = toml::from_str(toml_str).unwrap();
+        assert_eq!(cfg.home_code, Some("GZ".to_string()));
     }
 
     #[test]
