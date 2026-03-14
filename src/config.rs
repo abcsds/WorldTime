@@ -12,6 +12,8 @@ pub struct Config {
 pub struct Location {
     pub name: String,
     pub timezone: String,
+    #[serde(default)]
+    pub code: Option<String>,
 }
 
 impl Config {
@@ -119,6 +121,23 @@ timezone = "Asia/Seoul"
 "#;
         let cfg: Config = toml::from_str(toml_str).unwrap();
         assert_eq!(cfg.home_name, Some("My Office".to_string()));
+    }
+
+    #[test]
+    fn test_location_code_field_parsed() {
+        let toml_str = r#"
+[[locations]]
+name = "Seoul"
+timezone = "Asia/Seoul"
+code = "SE"
+
+[[locations]]
+name = "Mexico City"
+timezone = "America/Mexico_City"
+"#;
+        let cfg: Config = toml::from_str(toml_str).unwrap();
+        assert_eq!(cfg.locations[0].code, Some("SE".to_string()));
+        assert_eq!(cfg.locations[1].code, None);
     }
 
     #[test]

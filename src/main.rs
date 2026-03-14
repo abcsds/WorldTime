@@ -42,6 +42,7 @@ fn parse_tz_list(input: &str) -> anyhow::Result<Vec<config::Location>> {
             Ok(config::Location {
                 name: tz_str.to_string(),
                 timezone: tz_str.to_string(),
+                code: None,
             })
         })
         .collect()
@@ -132,9 +133,9 @@ fn main() -> anyhow::Result<()> {
     } else {
         let mut base = if cfg.locations.is_empty() {
             vec![
-                config::Location { name: "Seoul".into(), timezone: "Asia/Seoul".into() },
-                config::Location { name: "Mexico City".into(), timezone: "America/Mexico_City".into() },
-                config::Location { name: "Vienna".into(), timezone: "Europe/Vienna".into() },
+                config::Location { name: "Seoul".into(), timezone: "Asia/Seoul".into(), code: None },
+                config::Location { name: "Mexico City".into(), timezone: "America/Mexico_City".into(), code: None },
+                config::Location { name: "Vienna".into(), timezone: "Europe/Vienna".into(), code: None },
             ]
         } else {
             cfg.locations
