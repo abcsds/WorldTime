@@ -15,18 +15,91 @@ use std::io;
 struct Args {
     show_help: bool,
     show_version: bool,
+    add: Vec<config::Location>,
+    locations: Option<Vec<config::Location>>,
 }
 
-fn parse_args() -> Args {
+/// Parses a comma-separated list of IANA timezone names into Locations.
+/// Returns an error (with suggestions) if any timezone is unrecognized.
+fn parse_tz_list(input: &str) -> anyhow::Result<Vec<config::Location>> {
+    input
+        .split(',')
+        .map(|s| s.trim())
+        .filter(|s| !s.is_empty())
+        .map(|tz_str| {
+            if tz_str.parse::<chrono_tz::Tz>().is_err() {
+                let suggestions = suggest_timezones(tz_str);
+                if suggestions.is_empty() {
+                    anyhow::bail!("Unknown timezone '{}'. No close matches found.", tz_str);
+                } else {
+                    anyhow::bail!(
+                        "Unknown timezone '{}'. Did you mean: {}?",
+                        tz_str,
+                        suggestions.join(", ")
+                    );
+                }
+            }
+            Ok(config::Location {
+                name: tz_str.to_string(),
+                timezone: tz_str.to_string(),
+            })
+        })
+        .collect()
+}
+
+/// Returns up to 3 IANA timezone names that case-insensitively contain `input`.
+fn suggest_timezones(input: &str) -> Vec<&'static str> {
+    let lower = input.to_lowercase();
+    chrono_tz::TZ_VARIANTS
+        .iter()
+        .map(|tz| tz.name())
+        .filter(|name| name.to_lowercase().contains(&lower))
+        .take(3)
+        .collect()
+}
+
+fn parse_args() -> anyhow::Result<Args> {
     let args: Vec<String> = std::env::args().collect();
-    Args {
-        show_help: args.iter().any(|a| a == "--help" || a == "-h"),
-        show_version: args.iter().any(|a| a == "--version" || a == "-V"),
+    let mut result = Args {
+        show_help: false,
+        show_version: false,
+        add: vec![],
+        locations: None,
+    };
+
+    let mut i = 1;
+    while i < args.len() {
+        match args[i].as_str() {
+            "-h" | "--help" => result.show_help = true,
+            "-V" | "--version" => result.show_version = true,
+            "--add" => {
+                i += 1;
+                let val = args.get(i).ok_or_else(|| anyhow::anyhow!("--add requires a value"))?;
+                result.add = parse_tz_list(val)?;
+            }
+            "--locations" => {
+                i += 1;
+                let val = args.get(i).ok_or_else(|| anyhow::anyhow!("--locations requires a value"))?;
+                result.locations = Some(parse_tz_list(val)?);
+            }
+            other if other.starts_with("--add=") => {
+                result.add = parse_tz_list(&other["--add=".len()..])?;
+            }
+            other if other.starts_with("--locations=") => {
+                result.locations = Some(parse_tz_list(&other["--locations=".len()..])?);
+            }
+            _ => {}
+        }
+        i += 1;
     }
+    Ok(result)
 }
 
 fn main() -> anyhow::Result<()> {
-    let args = parse_args();
+    let args = parse_args().unwrap_or_else(|e| {
+        eprintln!("Error: {}", e);
+        std::process::exit(1);
+    });
     if args.show_version {
         println!("wt {}", env!("CARGO_PKG_VERSION"));
         return Ok(());
@@ -36,8 +109,10 @@ fn main() -> anyhow::Result<()> {
         println!("USAGE:");
         println!("  wt [OPTIONS]\n");
         println!("OPTIONS:");
-        println!("  -h, --help       Print this help");
-        println!("  -V, --version    Print version");
+        println!("  -h, --help                       Print this help");
+        println!("  -V, --version                    Print version");
+        println!("  --add <TZ>[,<TZ>...]             Append timezones to the location list");
+        println!("  --locations <TZ>[,<TZ>...]      Replace non-home location list entirely");
         println!("\nKEYS:");
         println!("  ← →    Previous/next day");
         println!("  t      Jump to today");
@@ -50,14 +125,23 @@ fn main() -> anyhow::Result<()> {
     let cfg = config::Config::load()?;
     let theme = theme::load_from_env();
 
-    let locations = if cfg.locations.is_empty() {
-        vec![
-            config::Location { name: "Seoul".into(), timezone: "Asia/Seoul".into() },
-            config::Location { name: "Mexico City".into(), timezone: "America/Mexico_City".into() },
-            config::Location { name: "Vienna".into(), timezone: "Europe/Vienna".into() },
-        ]
+    // Apply CLI overrides per R-14
+    let locations = if let Some(cli_locs) = args.locations {
+        // --locations: replace everything
+        cli_locs
     } else {
-        cfg.locations
+        let mut base = if cfg.locations.is_empty() {
+            vec![
+                config::Location { name: "Seoul".into(), timezone: "Asia/Seoul".into() },
+                config::Location { name: "Mexico City".into(), timezone: "America/Mexico_City".into() },
+                config::Location { name: "Vienna".into(), timezone: "Europe/Vienna".into() },
+            ]
+        } else {
+            cfg.locations
+        };
+        // --add: append
+        base.extend(args.add);
+        base
     };
 
     let mut app = app::App::new(locations, cfg.home_name.clone(), cfg.home_timezone.clone())?;
@@ -95,5 +179,32 @@ fn run_app<B: ratatui::backend::Backend>(
             events::Action::Help => { /* TODO: help overlay in future task */ }
             events::Action::None => {}
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_parse_tz_list_valid() {
+        let result = parse_tz_list("Asia/Seoul,Europe/Vienna").unwrap();
+        assert_eq!(result.len(), 2);
+        assert_eq!(result[0].name, "Asia/Seoul");
+        assert_eq!(result[1].timezone, "Europe/Vienna");
+    }
+
+    #[test]
+    fn test_parse_tz_list_invalid_returns_err() {
+        let result = parse_tz_list("NotAZone");
+        assert!(result.is_err());
+        let err = result.unwrap_err().to_string();
+        assert!(err.contains("NotAZone"), "error should mention the invalid TZ: {}", err);
+    }
+
+    #[test]
+    fn test_suggest_timezones_finds_close_match() {
+        let suggestions = suggest_timezones("Seoul");
+        assert!(!suggestions.is_empty(), "should find a suggestion for 'Seoul'");
     }
 }
