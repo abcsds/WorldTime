@@ -249,21 +249,20 @@ mod tests {
         // Regression test: home_to_utc(date, 23, tz) must not panic when the local
         // h=23:00 falls inside a spring-forward gap.
         //
-        // America/Godthab (Greenland) springs forward by 1 hour at 22:00 local time
-        // on 2026-03-28, making 23:00 local non-existent (MappedLocalTime::None).
+        // America/Godthab (Nuuk, Greenland) springs forward by 1 hour at 23:00 local
+        // time on 2026-03-28: clocks jump from 23:00 WGT directly to 00:00 WGST,
+        // making 23:00 local non-existent (MappedLocalTime::None).
         // The old code did `and_hms_opt(h + 1, 0, 0)` which returns None for h=23
         // (24:00 is invalid) and then `.expect()` would panic.
         //
         // The fix: when h==23, fall back to 00:00 of the next day instead.
         use chrono::Timelike;
-        let home = parse_tz("America/Godthab").unwrap(); // WGT/WGST, spring-forward at 22:00 WGT
+        let home = parse_tz("America/Godthab").unwrap(); // WGT/WGST, spring-forward at 23:00 WGT
         let date = chrono::NaiveDate::from_ymd_opt(2026, 3, 28).unwrap(); // spring-forward date
         // h=23 is in the gap (23:00 doesn't exist on this date in this TZ)
         let utc = home_to_utc(date, 23, home);
-        // Result must be a valid UTC time.
-        // After spring-forward, clocks are at WGST (UTC-1).
         // Fallback: 00:00 WGST on 2026-03-29 = 01:00 UTC.
-        assert!(utc.hour() < 24, "h=23 spring-forward must produce a valid UTC hour");
         assert_eq!(utc.hour(), 1, "00:00 WGST (UTC-1) on 2026-03-29 = 01:00 UTC");
     }
+
 }
