@@ -1,0 +1,1238 @@
+{
+  "display_date": "Fri 2026-03-13",
+  "current_home_hour": 14,
+  "rows": [
+    {
+      "name": "Kansas City",
+      "code": "KC",
+      "offset": -6,
+      "is_home": true,
+      "delta": "\u00b10h",
+      "now": "14:32",
+      "cells": [
+        {
+          "hour": 0,
+          "period": "night",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 1,
+          "period": "night",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 2,
+          "period": "night",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 3,
+          "period": "night",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 4,
+          "period": "night",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 5,
+          "period": "dawn",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 6,
+          "period": "dawn",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 7,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 8,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 9,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 10,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 11,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 12,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 13,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 14,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 15,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 16,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 17,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 18,
+          "period": "dusk",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 19,
+          "period": "dusk",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 20,
+          "period": "night",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 21,
+          "period": "night",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 22,
+          "period": "night",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 23,
+          "period": "night",
+          "weekend": false,
+          "conflict": true
+        }
+      ]
+    },
+    {
+      "name": "Vienna",
+      "code": "VI",
+      "offset": 1,
+      "is_home": false,
+      "delta": "+7h",
+      "now": "21:32",
+      "cells": [
+        {
+          "hour": 7,
+          "period": "day",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 8,
+          "period": "day",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 9,
+          "period": "day",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 10,
+          "period": "day",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 11,
+          "period": "day",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 12,
+          "period": "day",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 13,
+          "period": "day",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 14,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 15,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 16,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 17,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 18,
+          "period": "dusk",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 19,
+          "period": "dusk",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 20,
+          "period": "night",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 21,
+          "period": "night",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 22,
+          "period": "night",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 23,
+          "period": "night",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 0,
+          "period": "night",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 1,
+          "period": "night",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 2,
+          "period": "night",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 3,
+          "period": "night",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 4,
+          "period": "night",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 5,
+          "period": "dawn",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 6,
+          "period": "dawn",
+          "weekend": true,
+          "conflict": true
+        }
+      ]
+    },
+    {
+      "name": "Seoul",
+      "code": "SE",
+      "offset": 9,
+      "is_home": false,
+      "delta": "+15h",
+      "now": "05:32\u2191",
+      "cells": [
+        {
+          "hour": 15,
+          "period": "day",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 16,
+          "period": "day",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 17,
+          "period": "day",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 18,
+          "period": "dusk",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 19,
+          "period": "dusk",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 20,
+          "period": "night",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 21,
+          "period": "night",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 22,
+          "period": "night",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 23,
+          "period": "night",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 0,
+          "period": "night",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 1,
+          "period": "night",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 2,
+          "period": "night",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 3,
+          "period": "night",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 4,
+          "period": "night",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 5,
+          "period": "dawn",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 6,
+          "period": "dawn",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 7,
+          "period": "day",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 8,
+          "period": "day",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 9,
+          "period": "day",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 10,
+          "period": "day",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 11,
+          "period": "day",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 12,
+          "period": "day",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 13,
+          "period": "day",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 14,
+          "period": "day",
+          "weekend": true,
+          "conflict": true
+        }
+      ]
+    },
+    {
+      "name": "Mexico City",
+      "code": "MX",
+      "offset": -6,
+      "is_home": false,
+      "delta": "\u00b10h",
+      "now": "14:32",
+      "cells": [
+        {
+          "hour": 0,
+          "period": "night",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 1,
+          "period": "night",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 2,
+          "period": "night",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 3,
+          "period": "night",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 4,
+          "period": "night",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 5,
+          "period": "dawn",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 6,
+          "period": "dawn",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 7,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 8,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 9,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 10,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 11,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 12,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 13,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 14,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 15,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 16,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 17,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 18,
+          "period": "dusk",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 19,
+          "period": "dusk",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 20,
+          "period": "night",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 21,
+          "period": "night",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 22,
+          "period": "night",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 23,
+          "period": "night",
+          "weekend": false,
+          "conflict": true
+        }
+      ]
+    },
+    {
+      "name": "London",
+      "code": "LN",
+      "offset": 0,
+      "is_home": false,
+      "delta": "+6h",
+      "now": "20:32",
+      "cells": [
+        {
+          "hour": 6,
+          "period": "dawn",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 7,
+          "period": "day",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 8,
+          "period": "day",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 9,
+          "period": "day",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 10,
+          "period": "day",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 11,
+          "period": "day",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 12,
+          "period": "day",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 13,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 14,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 15,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 16,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 17,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 18,
+          "period": "dusk",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 19,
+          "period": "dusk",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 20,
+          "period": "night",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 21,
+          "period": "night",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 22,
+          "period": "night",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 23,
+          "period": "night",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 0,
+          "period": "night",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 1,
+          "period": "night",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 2,
+          "period": "night",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 3,
+          "period": "night",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 4,
+          "period": "night",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 5,
+          "period": "dawn",
+          "weekend": true,
+          "conflict": true
+        }
+      ]
+    },
+    {
+      "name": "Sydney",
+      "code": "SY",
+      "offset": 11,
+      "is_home": false,
+      "delta": "+17h",
+      "now": "07:32\u2191",
+      "cells": [
+        {
+          "hour": 17,
+          "period": "day",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 18,
+          "period": "dusk",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 19,
+          "period": "dusk",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 20,
+          "period": "night",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 21,
+          "period": "night",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 22,
+          "period": "night",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 23,
+          "period": "night",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 0,
+          "period": "night",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 1,
+          "period": "night",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 2,
+          "period": "night",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 3,
+          "period": "night",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 4,
+          "period": "night",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 5,
+          "period": "dawn",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 6,
+          "period": "dawn",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 7,
+          "period": "day",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 8,
+          "period": "day",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 9,
+          "period": "day",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 10,
+          "period": "day",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 11,
+          "period": "day",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 12,
+          "period": "day",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 13,
+          "period": "day",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 14,
+          "period": "day",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 15,
+          "period": "day",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 16,
+          "period": "day",
+          "weekend": true,
+          "conflict": true
+        }
+      ]
+    },
+    {
+      "name": "New York",
+      "code": "NY",
+      "offset": -5,
+      "is_home": false,
+      "delta": "+1h",
+      "now": "15:32",
+      "cells": [
+        {
+          "hour": 1,
+          "period": "night",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 2,
+          "period": "night",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 3,
+          "period": "night",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 4,
+          "period": "night",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 5,
+          "period": "dawn",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 6,
+          "period": "dawn",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 7,
+          "period": "day",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 8,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 9,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 10,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 11,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 12,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 13,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 14,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 15,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 16,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 17,
+          "period": "day",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 18,
+          "period": "dusk",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 19,
+          "period": "dusk",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 20,
+          "period": "night",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 21,
+          "period": "night",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 22,
+          "period": "night",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 23,
+          "period": "night",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 0,
+          "period": "night",
+          "weekend": true,
+          "conflict": true
+        }
+      ]
+    },
+    {
+      "name": "Tokyo",
+      "code": "TK",
+      "offset": 9,
+      "is_home": false,
+      "delta": "+15h",
+      "now": "05:32\u2191",
+      "cells": [
+        {
+          "hour": 15,
+          "period": "day",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 16,
+          "period": "day",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 17,
+          "period": "day",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 18,
+          "period": "dusk",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 19,
+          "period": "dusk",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 20,
+          "period": "night",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 21,
+          "period": "night",
+          "weekend": false,
+          "conflict": false
+        },
+        {
+          "hour": 22,
+          "period": "night",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 23,
+          "period": "night",
+          "weekend": false,
+          "conflict": true
+        },
+        {
+          "hour": 0,
+          "period": "night",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 1,
+          "period": "night",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 2,
+          "period": "night",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 3,
+          "period": "night",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 4,
+          "period": "night",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 5,
+          "period": "dawn",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 6,
+          "period": "dawn",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 7,
+          "period": "day",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 8,
+          "period": "day",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 9,
+          "period": "day",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 10,
+          "period": "day",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 11,
+          "period": "day",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 12,
+          "period": "day",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 13,
+          "period": "day",
+          "weekend": true,
+          "conflict": true
+        },
+        {
+          "hour": 14,
+          "period": "day",
+          "weekend": true,
+          "conflict": true
+        }
+      ]
+    }
+  ]
+}

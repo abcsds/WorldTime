@@ -1,6 +1,6 @@
 # wt — World Time · Specification
 
-> **Version:** 0.4 · **Updated:** 2026-03-14
+> **Version:** 0.5 · **Updated:** 2026-03-14
 > **Binary:** `wt` · **Repo:** `github:abcsds/worldtime`
 > **Run anywhere:** `nix run github:abcsds/worldtime --`
 
@@ -44,7 +44,7 @@ Target users: remote teams, travelers, open-source contributors, anyone who rout
 
 ---
 
-## 2. Core Concept: Time Columns  `↩`
+## 2. Core Concept: Time Columns  `✅`
 
 > This is the single most critical correctness requirement. All previous implementations got this wrong.
 
@@ -90,7 +90,7 @@ When navigating away from today, no column is highlighted.
 
 ### R-04 · `✅` · DST safety
 
-`hour_cells` must never panic. Use `.earliest()` / `.latest()` fallbacks for all chrono
+`home_to_utc` must never panic. Use `.earliest()` / `.latest()` fallbacks for all chrono
 `MappedLocalTime` results. See R-02.
 
 ---
@@ -141,9 +141,9 @@ offset in whole hours between that row's timezone and the home timezone at the c
 
 ---
 
-## 5. Color Zones  `↩ Has been updated: refine spec`
+## 5. Color Zones  `✅`
 
-### R-09 · `` · Period-to-color mapping (theme-agnostic)
+### R-09 · `✅` · Period-to-color mapping (theme-agnostic)
 
 Each cell's background is determined by the **local hour displayed in that cell**:
 
@@ -193,6 +193,10 @@ Respects `$XDG_CONFIG_HOME` via the `dirs` crate.
 # Optional: display name for the home (local) timezone row.
 # If absent, the IANA timezone string is used as the display label.
 home_name = "Home"
+
+# Optional: 2-character code shown in the home column header.
+# If absent, derived from the first two characters of home_name (uppercased), or "HO".
+# home_code = "HO"
 
 # Optional: path or HTTPS URL to an ICS file for holiday markers.
 # Example: Google's "US Holidays" calendar (see §13 backlog item HOL-01).
@@ -307,7 +311,8 @@ time `h:00` → UTC), not raw UTC midnight.**
 
 ### R-22 · `✅` · Conflict styling
 
-Conflicting cells: `⚠` label, period background color retained, `base08` (red) foreground.
+Conflicting cells: `⚠` label, period background color retained, `base00` (very dark, max
+contrast against `base08` Dusk background) foreground.
 
 ---
 
@@ -329,7 +334,7 @@ Displayed at bottom (height 3, bordered). Shows 5 consecutive dates centered on 
 
 ## 10. UI Layout  `✅`
 
-### R-25 · `✅` · Default View (transposed layout)
+### R-25 · `✅` · Default View
 
 Locations are **columns**; hours are **rows**. The view shows all 24 hour-rows for the current
 `display_date`, with locations spread across the top as column headers.
@@ -337,7 +342,7 @@ Locations are **columns**; hours are **rows**. The view shows all 24 hour-rows f
 ```
 ┌── title bar (height 1) ─────────────────────────────────────────────────────────────────┐
 │  wt — World Time                                            Sat 2026-03-14              │
-├── transposed table (fills remaining height, scrollable) ───────────────────────────────┤
+├── table (fills remaining height, scrollable) ───────────────────────────────┤
 │  Hr │ 🏠 HO       │ SE          │ MX          │ VI         │  …                        │
 │     │ ±0h  14:32  │ +15h 05:32↑ │  ±0h 14:32  │ +7h 21:32  │                          │
 │ ────┼─────────────┼─────────────┼─────────────┼────────────┤                          │
@@ -390,8 +395,9 @@ code = "MX"
 ```
 
 If `code` is absent, the display falls back to the first two characters of `name` (uppercased).
-The home row's code is derived from `home_name` (first two chars, uppercased) or `"HO"` if
-`home_name` is not set.
+The home row's code is derived from the optional top-level `home_code` config field; if absent,
+falls back to the first two characters of `home_name` (uppercased), or `"HO"` if `home_name`
+is also not set.
 
 ### R-36 · `✅` · Hour rows
 
@@ -436,34 +442,35 @@ When the number of location columns exceeds the available terminal width:
 
 ---
 
-## 11. Theme / base16 Integration  `👁 REVIEW`
+## 11. Theme / base16 Integration  `✅`
 
-### R-27 · `↩: Update to new default` · Default palette
+### R-27 · `✅` · Default palette
 
-Default: **One Dark** (dark theme). Used when no env vars are set.
+Default: **Catppuccin Mocha** (dark theme). Used when no env vars are set.
 
-### R-28 · `👁 REVIEW` · Override via environment
+### R-28 · `✅` · Override via environment
 
 Read `BASE16_COLOR_00` through `BASE16_COLOR_0F` env vars (6-char hex, with or without `#`).
 Missing or malformed entries fall back to the default per slot.
 
-Also recognize `BASE16_THEME` (theme name, for future lookup) and `NIX_COLORS_SCHEME`.
+`BASE16_THEME` (theme name) and `NIX_COLORS_SCHEME` are recognized for future named-theme
+lookup but are not yet resolved to palette values — deferred to a future release.
 
-### R-29 · `👁 REVIEW` · Semantic palette mapping
+### R-29 · `✅` · Semantic palette mapping
 
 | base16 slot | Semantic |
 |-------------|----------|
-| `base00` | Default background |
+| `base00` | Default background; conflict `⚠` foreground (max contrast on Dusk bg) |
 | `base01` | Night cell background |
 | `base04` | Muted/dim foreground (night cell text) |
 | `base05` | Default foreground |
-| `base08` | Dusk cell background; conflict `⚠` text |
+| `base08` | Dusk cell background |
 | `base09` | Dawn cell background |
 | `base0A` | Day cell background |
 | `base0B` | Weekend foreground |
 | `base0D` | Current-hour header highlight background |
 
-### R-30 · `👁 REVIEW` · nix-colors home-manager integration
+### R-30 · `✅` · nix-colors home-manager integration
 
 ```nix
 home.sessionVariables = lib.mapAttrs'
@@ -473,9 +480,9 @@ home.sessionVariables = lib.mapAttrs'
 
 ---
 
-## 12. Distribution  `👁 REVIEW`
+## 12. Distribution  `✅`
 
-### R-31 · `👁 REVIEW` · Nix flake
+### R-31 · `✅` · Nix flake
 
 ```sh
 nix run github:abcsds/worldtime --          # no args
@@ -486,7 +493,7 @@ Flake exposes `packages.default` via `rustPlatform.buildRustPackage`.
 `Cargo.lock` and `flake.lock` must both be committed.
 `.cargo/` directory (local Nix linker overrides) must be gitignored.
 
-### R-32 · `👁 REVIEW` · Cargo install
+### R-32 · `✅` · Cargo install
 
 ```sh
 cargo install --git https://github.com/abcsds/worldtime

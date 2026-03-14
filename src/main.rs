@@ -17,6 +17,7 @@ struct Args {
     show_version: bool,
     add: Vec<config::Location>,
     locations: Option<Vec<config::Location>>,
+    date: Option<chrono::NaiveDate>,
 }
 
 /// Parses a comma-separated list of IANA timezone names into Locations.
@@ -62,6 +63,7 @@ fn parse_args() -> anyhow::Result<Args> {
         show_version: false,
         add: vec![],
         locations: None,
+        date: None,
     };
 
     let mut i = 1;
@@ -79,11 +81,26 @@ fn parse_args() -> anyhow::Result<Args> {
                 let val = args.get(i).ok_or_else(|| anyhow::anyhow!("--locations requires a value"))?;
                 result.locations = Some(parse_tz_list(val)?);
             }
+            "--date" => {
+                i += 1;
+                let val = args.get(i).ok_or_else(|| anyhow::anyhow!("--date requires a value (YYYY-MM-DD)"))?;
+                result.date = Some(
+                    chrono::NaiveDate::parse_from_str(val, "%Y-%m-%d")
+                        .map_err(|_| anyhow::anyhow!("--date: invalid date '{}', expected YYYY-MM-DD", val))?
+                );
+            }
             other if other.starts_with("--add=") => {
                 result.add = parse_tz_list(&other["--add=".len()..])?;
             }
             other if other.starts_with("--locations=") => {
                 result.locations = Some(parse_tz_list(&other["--locations=".len()..])?);
+            }
+            other if other.starts_with("--date=") => {
+                let val = &other["--date=".len()..];
+                result.date = Some(
+                    chrono::NaiveDate::parse_from_str(val, "%Y-%m-%d")
+                        .map_err(|_| anyhow::anyhow!("--date: invalid date '{}', expected YYYY-MM-DD", val))?
+                );
             }
             _ => {}
         }
@@ -108,6 +125,7 @@ fn main() -> anyhow::Result<()> {
         println!("OPTIONS:");
         println!("  -h, --help                       Print this help");
         println!("  -V, --version                    Print version");
+        println!("  --date <YYYY-MM-DD>              Start on a specific date");
         println!("  --add <TZ>[,<TZ>...]             Append timezones to the location list");
         println!("  --locations <TZ>[,<TZ>...]      Replace non-home location list entirely");
         println!("\nKEYS:");
@@ -149,6 +167,11 @@ fn main() -> anyhow::Result<()> {
     };
 
     let mut app = app::App::new(locations, cfg.home_name.clone(), cfg.home_timezone.clone(), cfg.home_code.clone())?;
+
+    // Apply --date override if provided
+    if let Some(d) = args.date {
+        app.display_date = d;
+    }
 
     // Setup terminal
     enable_raw_mode()?;

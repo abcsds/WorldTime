@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>wt — world time</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* ── Base16 palette (Catppuccin Mocha default) ── */
+:root {
+  --base00: rgb(30,30,46);
+  --base01: rgb(24,24,37);
+  --base02: rgb(49,50,68);
+  --base03: rgb(69,71,90);
+  --base04: rgb(88,91,112);
+  --base05: rgb(205,214,244);
+  --base06: rgb(245,224,220);
+  --base07: rgb(180,190,254);
+  --base08: rgb(243,139,168);
+  --base09: rgb(250,179,135);
+  --base0A: rgb(249,226,175);
+  --base0B: rgb(166,227,161);
+  --base0C: rgb(148,226,213);
+  --base0D: rgb(137,180,250);
+  --base0E: rgb(203,164,247);
+  --base0F: rgb(242,205,205);
+  --green:  #39ff14;
+  --dim:    #1a2a1a;
+  --fg:     #b4c9b4;
+  --bg:     #080e08;
+  --border: #1f3a1f;
+  --muted:  #2a442a;
+  --accent: #39ff14;
+  --scanline-opacity: 0.03;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'IBM Plex Mono', 'JetBrains Mono', 'Fira Code', monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow: hidden;
+}
+
+/* phosphor scanline overlay */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,var(--scanline-opacity)) 2px,
+    rgba(0,0,0,var(--scanline-opacity)) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ── Layout ── */
+#shell {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  grid-template-columns: 220px 1fr;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ── Top bar ── */
+#topbar {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  padding: 0;
+  height: 34px;
+  overflow: hidden;
+}
+
+#topbar-logo {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent);
+  padding: 0 16px;
+  border-right: 1px solid var(--border);
+  height: 100%;
+  display: flex;
+  align-items: center;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+#topbar-breadcrumb {
+  color: var(--muted);
+  padding: 0 14px;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  border-right: 1px solid var(--border);
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#topbar-breadcrumb span { color: var(--fg); opacity: 0.7; }
+
+#topbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  border-left: 1px solid var(--border);
+}
+
+#topbar-right a {
+  color: var(--fg);
+  text-decoration: none;
+  opacity: 0.5;
+  padding: 0 14px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  transition: opacity 0.1s, color 0.1s;
+  border-left: 1px solid var(--border);
+}
+#topbar-right a:hover { opacity: 1; color: var(--accent); }
+
+/* ── Sidebar ── */
+#sidebar {
+  grid-column: 1;
+  grid-row: 2;
+  background: var(--bg);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#sidebar-hdr {
+  padding: 10px 10px 8px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+#sidebar-hdr-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#sidebar-hdr-label::before {
+  content: '//';
+  opacity: 0.4;
+}
+
+#search {
+  width: 100%;
+  background: transparent;
+  border: 1px solid var(--border);
+  padding: 5px 8px 5px 22px;
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--fg);
+  outline: none;
+  transition: border-color 0.1s;
+  position: relative;
+}
+#search-wrap {
+  position: relative;
+}
+#search-wrap::before {
+  content: '>';
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--accent);
+  font-size: 11px;
+  pointer-events: none;
+  z-index: 1;
+}
+#search::placeholder { color: var(--muted); opacity: 1; }
+#search:focus { border-color: var(--accent); }
+
+#filter-row {
+  display: flex;
+  gap: 0;
+  margin-top: 6px;
+  border: 1px solid var(--border);
+}
+.fb {
+  flex: 1;
+  padding: 4px 0;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  border: none;
+  border-right: 1px solid var(--border);
+  background: transparent;
+  color: var(--fg);
+  opacity: 0.35;
+  transition: all 0.1s;
+}
+.fb:last-child { border-right: none; }
+.fb:hover { opacity: 0.7; }
+.fb.active {
+  opacity: 1;
+  background: var(--dim);
+  color: var(--accent);
+}
+
+#theme-count {
+  font-size: 10px;
+  color: var(--muted);
+  padding: 5px 10px 4px;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+#theme-count span { color: var(--fg); opacity: 0.6; }
+
+#theme-list {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+#theme-list::-webkit-scrollbar { width: 3px; }
+#theme-list::-webkit-scrollbar-thumb { background: var(--muted); }
+
+.ti {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 10px;
+  cursor: pointer;
+  border-left: 2px solid transparent;
+  transition: background 0.06s;
+  gap: 6px;
+}
+.ti:hover { background: var(--dim); }
+.ti.selected {
+  background: var(--dim);
+  border-left-color: var(--accent);
+}
+.ti.hidden { display: none; }
+
+.tn {
+  font-size: 11px;
+  color: var(--fg);
+  opacity: 0.65;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+  transition: opacity 0.1s;
+}
+.ti:hover .tn, .ti.selected .tn { opacity: 1; color: var(--accent); }
+
+.sw {
+  display: flex;
+  gap: 1px;
+  flex-shrink: 0;
+}
+.sw i {
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  display: inline-block;
+}
+
+/* ── Main pane ── */
+#main {
+  grid-column: 2;
+  grid-row: 2;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 28px 32px 20px;
+  background: var(--bg);
+  gap: 0;
+}
+
+/* ── Prompt header ── */
+#prompt-header {
+  align-self: flex-start;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 16px;
+  letter-spacing: 0.02em;
+  line-height: 1.8;
+}
+#prompt-header .p-user { color: var(--accent); }
+#prompt-header .p-path { color: var(--fg); opacity: 0.5; }
+#prompt-header .p-cmd  { color: var(--fg); opacity: 0.9; }
+#prompt-header .p-flag { color: var(--base0D); opacity: 0.9;}
+
+/* ── Terminal window ── */
+#term-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 880px;
+}
+
+#term-window {
+  background: var(--base00);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px rgba(57,255,20,0.04),
+    0 20px 60px rgba(0,0,0,0.7),
+    inset 0 0 80px rgba(0,0,0,0.2);
+}
+
+#term-bar {
+  background: var(--base01);
+  border-bottom: 1px solid rgba(0,0,0,0.5);
+  padding: 7px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dot { width: 10px; height: 10px; border-radius: 50%; }
+.dot-r { background: #ff5f57; }
+.dot-y { background: #febc2e; }
+.dot-g { background: #28c840; }
+
+#term-bar-title {
+  flex: 1;
+  text-align: center;
+  font-size: 11px;
+  color: var(--fg);
+  opacity: 0.3;
+  letter-spacing: 0.06em;
+}
+
+#term-body {
+  padding: 12px 14px 14px;
+  background: var(--base00);
+  overflow-x: auto;
+}
+
+#term-pre {
+  font-family: 'IBM Plex Mono', 'JetBrains Mono', monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre;
+  color: var(--base05);
+  background: transparent;
+  tab-size: 4;
+}
+
+/* glow pulse on the terminal border */
+@keyframes glow-pulse {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(57,255,20,0.04), 0 20px 60px rgba(0,0,0,0.7), inset 0 0 80px rgba(0,0,0,0.2); }
+  50%       { box-shadow: 0 0 0 1px rgba(57,255,20,0.10), 0 20px 60px rgba(0,0,0,0.7), inset 0 0 80px rgba(0,0,0,0.15); }
+}
+#term-window { animation: glow-pulse 4s ease-in-out infinite; }
+
+/* ── Meta row below terminal ── */
+#meta-row {
+  width: 100%;
+  max-width: 880px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+  padding: 0 2px;
+}
+#meta-row a {
+  color: var(--accent);
+  text-decoration: none;
+  opacity: 0.7;
+  transition: opacity 0.1s;
+}
+#meta-row a:hover { opacity: 1; }
+#meta-theme-name {
+  color: var(--fg);
+  opacity: 0.4;
+}
+#meta-theme-name span { color: var(--accent); opacity: 0.9; }
+
+/* ── Status bar ── */
+#statusbar {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  border-top: 1px solid var(--border);
+  background: var(--dim);
+  height: 22px;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  gap: 0;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  overflow: hidden;
+}
+.sb-seg {
+  padding: 0 10px 0 0;
+  margin-right: 10px;
+  border-right: 1px solid var(--border);
+  white-space: nowrap;
+}
+.sb-seg:last-child { border-right: none; }
+.sb-seg .hi { color: var(--accent); }
+.sb-right { margin-left: auto; }
+</style>
+</head>
+<body>
+<div id="shell">
+
+  <!-- Top bar -->
+  <header id="topbar">
+    <a id="topbar-logo" href="#">~/wt</a>
+    <div id="topbar-breadcrumb">
+      <span>world time TUI</span>
+      &mdash;
+      <span>119 base16 themes</span>
+    </div>
+    <nav id="topbar-right">
+      <a href="https://github.com/abcsds/worldtime">$ github</a>
+      <a href="https://github.com/abcsds/worldtime/releases">$ releases</a>
+    </nav>
+  </header>
+
+  <!-- Sidebar -->
+  <aside id="sidebar">
+    <div id="sidebar-hdr">
+      <div id="sidebar-hdr-label">themes</div>
+      <div id="search-wrap">
+        <input id="search" type="search" placeholder="filter themes..." autocomplete="off" spellcheck="false">
+      </div>
+      <div id="filter-row">
+        <button class="fb active" data-filter="all">all</button>
+        <button class="fb" data-filter="dark">dark</button>
+        <button class="fb" data-filter="light">light</button>
+      </div>
+    </div>
+    <div id="theme-count"><span id="visible-count">119</span> / 119 themes</div>
+    <ul id="theme-list">
+<li class="ti dark " data-slug="apprentice"><span class="tn">Apprentice</span><span class="sw"><i style="background:#444444"></i><i style="background:#ff8700"></i><i style="background:#87af87"></i><i style="background:#ffffaf"></i><i style="background:#87afd7"></i><i style="background:#8787af"></i><i style="background:#5fafaf"></i><i style="background:#bcbcbc"></i></span></li>
+<li class="ti dark " data-slug="atelier-cave"><span class="tn">Atelier Cave</span><span class="sw"><i style="background:#be4678"></i><i style="background:#aa573c"></i><i style="background:#a06e3b"></i><i style="background:#2a9292"></i><i style="background:#398bc6"></i><i style="background:#576ddb"></i><i style="background:#955ae7"></i><i style="background:#bf40bf"></i></span></li>
+<li class="ti dark " data-slug="atelier-dune"><span class="tn">Atelier Dune</span><span class="sw"><i style="background:#d73737"></i><i style="background:#b65611"></i><i style="background:#ae9513"></i><i style="background:#60ac39"></i><i style="background:#1fad83"></i><i style="background:#6684e1"></i><i style="background:#b854d4"></i><i style="background:#d43552"></i></span></li>
+<li class="ti dark " data-slug="atelier-estuary"><span class="tn">Atelier Estuary</span><span class="sw"><i style="background:#ba6236"></i><i style="background:#ae7313"></i><i style="background:#a5980d"></i><i style="background:#7d9726"></i><i style="background:#5b9d48"></i><i style="background:#36a166"></i><i style="background:#5f9182"></i><i style="background:#9d6c7c"></i></span></li>
+<li class="ti dark " data-slug="atelier-forest"><span class="tn">Atelier Forest</span><span class="sw"><i style="background:#f22c40"></i><i style="background:#df5320"></i><i style="background:#c38418"></i><i style="background:#7b9726"></i><i style="background:#3d97b8"></i><i style="background:#407ee7"></i><i style="background:#6666ea"></i><i style="background:#c33ff3"></i></span></li>
+<li class="ti dark " data-slug="atelier-heath"><span class="tn">Atelier Heath</span><span class="sw"><i style="background:#ca402b"></i><i style="background:#a65926"></i><i style="background:#bb8a35"></i><i style="background:#918b3b"></i><i style="background:#159393"></i><i style="background:#516aec"></i><i style="background:#7b59c0"></i><i style="background:#cc33cc"></i></span></li>
+<li class="ti dark " data-slug="atelier-lakeside"><span class="tn">Atelier Lakeside</span><span class="sw"><i style="background:#d22d72"></i><i style="background:#935c25"></i><i style="background:#8a8a0f"></i><i style="background:#568c3b"></i><i style="background:#2d8f6f"></i><i style="background:#257fad"></i><i style="background:#6b6bb8"></i><i style="background:#b72dd2"></i></span></li>
+<li class="ti dark " data-slug="atelier-plateau"><span class="tn">Atelier Plateau</span><span class="sw"><i style="background:#ca4949"></i><i style="background:#b45a3c"></i><i style="background:#a06e3b"></i><i style="background:#4b8b8b"></i><i style="background:#5485b6"></i><i style="background:#7272ca"></i><i style="background:#8464c4"></i><i style="background:#bd5187"></i></span></li>
+<li class="ti dark " data-slug="atelier-savanna"><span class="tn">Atelier Savanna</span><span class="sw"><i style="background:#b16139"></i><i style="background:#9f713c"></i><i style="background:#a07e3b"></i><i style="background:#489963"></i><i style="background:#1c9aa0"></i><i style="background:#478c90"></i><i style="background:#55859b"></i><i style="background:#867469"></i></span></li>
+<li class="ti dark " data-slug="atelier-seaside"><span class="tn">Atelier Seaside</span><span class="sw"><i style="background:#e6193c"></i><i style="background:#87711d"></i><i style="background:#98981b"></i><i style="background:#29a329"></i><i style="background:#1999b3"></i><i style="background:#3d62f5"></i><i style="background:#ad2bee"></i><i style="background:#e619c3"></i></span></li>
+<li class="ti dark " data-slug="atelier-sulphurpool"><span class="tn">Atelier Sulphurpool</span><span class="sw"><i style="background:#c94922"></i><i style="background:#c76b29"></i><i style="background:#c08b30"></i><i style="background:#ac9739"></i><i style="background:#22a2c9"></i><i style="background:#3d8fd1"></i><i style="background:#6679cc"></i><i style="background:#9c637a"></i></span></li>
+<li class="ti dark " data-slug="atlas"><span class="tn">Atlas</span><span class="sw"><i style="background:#ff5a67"></i><i style="background:#f08e48"></i><i style="background:#ffcc1b"></i><i style="background:#7fc06e"></i><i style="background:#5dd7b9"></i><i style="background:#14747e"></i><i style="background:#9a70a4"></i><i style="background:#c43060"></i></span></li>
+<li class="ti dark " data-slug="black-metal"><span class="tn">Black Metal</span><span class="sw"><i style="background:#5f8787"></i><i style="background:#aaaaaa"></i><i style="background:#a06666"></i><i style="background:#dd9999"></i><i style="background:#aaaaaa"></i><i style="background:#888888"></i><i style="background:#999999"></i><i style="background:#444444"></i></span></li>
+<li class="ti dark " data-slug="black-metal--bathory-"><span class="tn">Black Metal (Bathory)</span><span class="sw"><i style="background:#5f8787"></i><i style="background:#aaaaaa"></i><i style="background:#e78a53"></i><i style="background:#fbcb97"></i><i style="background:#aaaaaa"></i><i style="background:#888888"></i><i style="background:#999999"></i><i style="background:#444444"></i></span></li>
+<li class="ti dark " data-slug="black-metal--burzum-"><span class="tn">Black Metal (Burzum)</span><span class="sw"><i style="background:#5f8787"></i><i style="background:#aaaaaa"></i><i style="background:#99bbaa"></i><i style="background:#ddeecc"></i><i style="background:#aaaaaa"></i><i style="background:#888888"></i><i style="background:#999999"></i><i style="background:#444444"></i></span></li>
+<li class="ti dark " data-slug="black-metal--dark-funeral-"><span class="tn">Black Metal (Dark Funeral)</span><span class="sw"><i style="background:#5f8787"></i><i style="background:#aaaaaa"></i><i style="background:#5f81a5"></i><i style="background:#d0dfee"></i><i style="background:#aaaaaa"></i><i style="background:#888888"></i><i style="background:#999999"></i><i style="background:#444444"></i></span></li>
+<li class="ti dark " data-slug="black-metal--gorgoroth-"><span class="tn">Black Metal (Gorgoroth)</span><span class="sw"><i style="background:#5f8787"></i><i style="background:#aaaaaa"></i><i style="background:#8c7f70"></i><i style="background:#9b8d7f"></i><i style="background:#aaaaaa"></i><i style="background:#888888"></i><i style="background:#999999"></i><i style="background:#444444"></i></span></li>
+<li class="ti dark " data-slug="black-metal--immortal-"><span class="tn">Black Metal (Immortal)</span><span class="sw"><i style="background:#5f8787"></i><i style="background:#aaaaaa"></i><i style="background:#556677"></i><i style="background:#7799bb"></i><i style="background:#aaaaaa"></i><i style="background:#888888"></i><i style="background:#999999"></i><i style="background:#444444"></i></span></li>
+<li class="ti dark " data-slug="black-metal--khold-"><span class="tn">Black Metal (Khold)</span><span class="sw"><i style="background:#5f8787"></i><i style="background:#aaaaaa"></i><i style="background:#974b46"></i><i style="background:#eceee3"></i><i style="background:#aaaaaa"></i><i style="background:#888888"></i><i style="background:#999999"></i><i style="background:#444444"></i></span></li>
+<li class="ti dark " data-slug="black-metal--marduk-"><span class="tn">Black Metal (Marduk)</span><span class="sw"><i style="background:#5f8787"></i><i style="background:#aaaaaa"></i><i style="background:#626b67"></i><i style="background:#a5aaa7"></i><i style="background:#aaaaaa"></i><i style="background:#888888"></i><i style="background:#999999"></i><i style="background:#444444"></i></span></li>
+<li class="ti dark " data-slug="black-metal--mayhem-"><span class="tn">Black Metal (Mayhem)</span><span class="sw"><i style="background:#5f8787"></i><i style="background:#aaaaaa"></i><i style="background:#eecc6c"></i><i style="background:#f3ecd4"></i><i style="background:#aaaaaa"></i><i style="background:#888888"></i><i style="background:#999999"></i><i style="background:#444444"></i></span></li>
+<li class="ti dark " data-slug="black-metal--nile-"><span class="tn">Black Metal (Nile)</span><span class="sw"><i style="background:#5f8787"></i><i style="background:#aaaaaa"></i><i style="background:#777755"></i><i style="background:#aa9988"></i><i style="background:#aaaaaa"></i><i style="background:#888888"></i><i style="background:#999999"></i><i style="background:#444444"></i></span></li>
+<li class="ti dark " data-slug="black-metal--venom-"><span class="tn">Black Metal (Venom)</span><span class="sw"><i style="background:#5f8787"></i><i style="background:#aaaaaa"></i><i style="background:#79241f"></i><i style="background:#f8f7f2"></i><i style="background:#aaaaaa"></i><i style="background:#888888"></i><i style="background:#999999"></i><i style="background:#444444"></i></span></li>
+<li class="ti dark " data-slug="brogrammer"><span class="tn">Brogrammer</span><span class="sw"><i style="background:#d6dbe5"></i><i style="background:#de352e"></i><i style="background:#1dd361"></i><i style="background:#f3bd09"></i><i style="background:#1081d6"></i><i style="background:#5350b9"></i><i style="background:#0f7ddb"></i><i style="background:#ffffff"></i></span></li>
+<li class="ti dark " data-slug="brush-trees-dark"><span class="tn">Brush Trees Dark</span><span class="sw"><i style="background:#b38686"></i><i style="background:#d8bba2"></i><i style="background:#aab386"></i><i style="background:#87b386"></i><i style="background:#86b3b3"></i><i style="background:#868cb3"></i><i style="background:#b386b2"></i><i style="background:#b39f9f"></i></span></li>
+<li class="ti dark " data-slug="catppuccin-frappe"><span class="tn">Catppuccin Frappe</span><span class="sw"><i style="background:#e78284"></i><i style="background:#ef9f76"></i><i style="background:#e5c890"></i><i style="background:#a6d189"></i><i style="background:#81c8be"></i><i style="background:#8caaee"></i><i style="background:#ca9ee6"></i><i style="background:#eebebe"></i></span></li>
+<li class="ti dark " data-slug="catppuccin-macchiato"><span class="tn">Catppuccin Macchiato</span><span class="sw"><i style="background:#ed8796"></i><i style="background:#f5a97f"></i><i style="background:#eed49f"></i><i style="background:#a6da95"></i><i style="background:#8bd5ca"></i><i style="background:#8aadf4"></i><i style="background:#c6a0f6"></i><i style="background:#f0c6c6"></i></span></li>
+<li class="ti dark selected" data-slug="catppuccin-mocha"><span class="tn">Catppuccin Mocha</span><span class="sw"><i style="background:#f38ba8"></i><i style="background:#fab387"></i><i style="background:#f9e2af"></i><i style="background:#a6e3a1"></i><i style="background:#94e2d5"></i><i style="background:#89b4fa"></i><i style="background:#cba4f7"></i><i style="background:#f2cdcd"></i></span></li>
+<li class="ti dark " data-slug="circus"><span class="tn">Circus</span><span class="sw"><i style="background:#dc657d"></i><i style="background:#4bb1a7"></i><i style="background:#c3ba63"></i><i style="background:#84b97c"></i><i style="background:#4bb1a7"></i><i style="background:#639ee4"></i><i style="background:#b888e2"></i><i style="background:#b888e2"></i></span></li>
+<li class="ti dark " data-slug="classic-dark"><span class="tn">Classic Dark</span><span class="sw"><i style="background:#ac4142"></i><i style="background:#d28445"></i><i style="background:#f4bf75"></i><i style="background:#90a959"></i><i style="background:#75b5aa"></i><i style="background:#6a9fb5"></i><i style="background:#aa759f"></i><i style="background:#8f5536"></i></span></li>
+<li class="ti dark " data-slug="codeschool"><span class="tn">Codeschool</span><span class="sw"><i style="background:#2a5491"></i><i style="background:#43820d"></i><i style="background:#a03b1e"></i><i style="background:#237986"></i><i style="background:#b02f30"></i><i style="background:#484d79"></i><i style="background:#c59820"></i><i style="background:#c98344"></i></span></li>
+<li class="ti dark " data-slug="colors"><span class="tn">Colors</span><span class="sw"><i style="background:#ff4136" # red"></i><i style="background:#ff851b" # orange"></i><i style="background:#ffdc00" # yellow"></i><i style="background:#2ecc40" # green"></i><i style="background:#7fdbff" # aqua"></i><i style="background:#0074d9" # blue"></i><i style="background:#b10dc9" # purple"></i><i style="background:#85144b" # maroon"></i></span></li>
+<li class="ti dark " data-slug="darcula"><span class="tn">Darcula</span><span class="sw"><i style="background:#4eade5" # cyan"></i><i style="background:#689757" # blue"></i><i style="background:#bbb529" # yellow"></i><i style="background:#6a8759" # string green"></i><i style="background:#629755" # comment green"></i><i style="background:#9876aa" # purple"></i><i style="background:#cc7832" # orange"></i><i style="background:#808080" # gray"></i></span></li>
+<li class="ti dark " data-slug="dark-violet"><span class="tn">Dark Violet</span><span class="sw"><i style="background:#a82ee6" #a82ee6 red"></i><i style="background:#bb66cc" #bb66cc orange"></i><i style="background:#f29df2" #f29df2 yellow"></i><i style="background:#4595e6" #41d9bf green"></i><i style="background:#40dfff" #40dfff aqua/cyan"></i><i style="background:#4136d9" #326ee6 blue"></i><i style="background:#7e5ce6" #7e5ce6 purple"></i><i style="background:#a886bf" #a886bf brown"></i></span></li>
+<li class="ti dark " data-slug="darkmoss"><span class="tn">darkmoss</span><span class="sw"><i style="background:#ff4658"></i><i style="background:#e6db74"></i><i style="background:#fdb11f"></i><i style="background:#499180"></i><i style="background:#66d9ef"></i><i style="background:#498091"></i><i style="background:#9bc0c8"></i><i style="background:#d27b53"></i></span></li>
+<li class="ti dark " data-slug="decaf"><span class="tn">Decaf</span><span class="sw"><i style="background:#ff7f7b"></i><i style="background:#ffbf70"></i><i style="background:#ffd67c"></i><i style="background:#beda78"></i><i style="background:#bed6ff"></i><i style="background:#90bee1"></i><i style="background:#efb3f7"></i><i style="background:#ff93b3"></i></span></li>
+<li class="ti dark " data-slug="default-dark"><span class="tn">Default Dark</span><span class="sw"><i style="background:#ab4642"></i><i style="background:#dc9656"></i><i style="background:#f7ca88"></i><i style="background:#a1b56c"></i><i style="background:#86c1b9"></i><i style="background:#7cafc2"></i><i style="background:#ba8baf"></i><i style="background:#a16946"></i></span></li>
+<li class="ti dark " data-slug="dracula"><span class="tn">Dracula</span><span class="sw"><i style="background:#ea51b2"></i><i style="background:#b45bcf"></i><i style="background:#00f769"></i><i style="background:#ebff87"></i><i style="background:#a1efe4"></i><i style="background:#62d6e8"></i><i style="background:#b45bcf"></i><i style="background:#00f769"></i></span></li>
+<li class="ti dark " data-slug="edge-dark"><span class="tn">Edge Dark</span><span class="sw"><i style="background:#e77171"></i><i style="background:#e77171"></i><i style="background:#dbb774"></i><i style="background:#a1bf78"></i><i style="background:#5ebaa5"></i><i style="background:#73b3e7"></i><i style="background:#d390e7"></i><i style="background:#5ebaa5"></i></span></li>
+<li class="ti dark " data-slug="eighties"><span class="tn">Eighties</span><span class="sw"><i style="background:#f2777a"></i><i style="background:#f99157"></i><i style="background:#ffcc66"></i><i style="background:#99cc99"></i><i style="background:#66cccc"></i><i style="background:#6699cc"></i><i style="background:#cc99cc"></i><i style="background:#d27b53"></i></span></li>
+<li class="ti dark " data-slug="espresso"><span class="tn">Espresso</span><span class="sw"><i style="background:#d25252"></i><i style="background:#f9a959"></i><i style="background:#ffc66d"></i><i style="background:#a5c261"></i><i style="background:#bed6ff"></i><i style="background:#6c99bb"></i><i style="background:#d197d9"></i><i style="background:#f97394"></i></span></li>
+<li class="ti dark " data-slug="eva"><span class="tn">Eva</span><span class="sw"><i style="background:#c4676c"  # red"></i><i style="background:#ff9966"  # orange"></i><i style="background:#ffff66"  # yellow"></i><i style="background:#66ff66"  # green"></i><i style="background:#4b8f77"  # cyan"></i><i style="background:#15f4ee"  # blue"></i><i style="background:#9c6cd3"  # purple"></i><i style="background:#bb64a9"  # magenta"></i></span></li>
+<li class="ti dark " data-slug="eva-darken"><span class="tn">Eva Darken</span><span class="sw"><i style="background:#df676a"  # red"></i><i style="background:#ff9966"  # orange"></i><i style="background:#ffff66"  # yellow"></i><i style="background:#66ff66"  # green"></i><i style="background:#379d80"  # cyan"></i><i style="background:#16d2ce"  # blue"></i><i style="background:#a277e3"  # purple"></i><i style="background:#dd5bb9"  # magenta"></i></span></li>
+<li class="ti dark " data-slug="eva-dim"><span class="tn">Eva Dim</span><span class="sw"><i style="background:#c4676c"  # red"></i><i style="background:#ff9966"  # orange"></i><i style="background:#cfd05d"  # yellow, contrast ratio reduced to 7.0"></i><i style="background:#5de561"  # green, contrast ratio reduced to 7.0"></i><i style="background:#4b8f77"  # cyan"></i><i style="background:#1ae1dc"  # blue, contrast ratio reduced to 7.0"></i><i style="background:#9c6cd3"  # purple"></i><i style="background:#bb64a9"  # magenta"></i></span></li>
+<li class="ti dark " data-slug="framer"><span class="tn">Framer</span><span class="sw"><i style="background:#fd886b" # orange"></i><i style="background:#fc4769" # red"></i><i style="background:#fecb6e" # yellow"></i><i style="background:#32ccdc" # green"></i><i style="background:#acddfd" # cyan"></i><i style="background:#20bcfc" # blue"></i><i style="background:#ba8cfc" # purple"></i><i style="background:#b15f4a" # brown"></i></span></li>
+<li class="ti dark " data-slug="gigavolt"><span class="tn">Gigavolt</span><span class="sw"><i style="background:#ff661a"></i><i style="background:#19f988"></i><i style="background:#ffdc2d"></i><i style="background:#f2e6a9"></i><i style="background:#fb6acb"></i><i style="background:#40bfff"></i><i style="background:#ae94f9"></i><i style="background:#6187ff"></i></span></li>
+<li class="ti dark " data-slug="gruvbox-dark--hard"><span class="tn">Gruvbox dark, hard</span><span class="sw"><i style="background:#fb4934" # red"></i><i style="background:#fe8019" # orange"></i><i style="background:#fabd2f" # yellow"></i><i style="background:#b8bb26" # green"></i><i style="background:#8ec07c" # aqua/cyan"></i><i style="background:#83a598" # blue"></i><i style="background:#d3869b" # purple"></i><i style="background:#d65d0e" # brown"></i></span></li>
+<li class="ti dark " data-slug="gruvbox-dark--medium"><span class="tn">Gruvbox dark, medium</span><span class="sw"><i style="background:#fb4934" # red"></i><i style="background:#fe8019" # orange"></i><i style="background:#fabd2f" # yellow"></i><i style="background:#b8bb26" # green"></i><i style="background:#8ec07c" # aqua/cyan"></i><i style="background:#83a598" # blue"></i><i style="background:#d3869b" # purple"></i><i style="background:#d65d0e" # brown"></i></span></li>
+<li class="ti dark " data-slug="gruvbox-dark--pale"><span class="tn">Gruvbox dark, pale</span><span class="sw"><i style="background:#d75f5f" # red"></i><i style="background:#ff8700" # orange"></i><i style="background:#ffaf00" # yellow"></i><i style="background:#afaf00" # green"></i><i style="background:#85ad85" # aqua/cyan"></i><i style="background:#83adad" # blue"></i><i style="background:#d485ad" # purple"></i><i style="background:#d65d0e" # brown"></i></span></li>
+<li class="ti dark " data-slug="gruvbox-dark--soft"><span class="tn">Gruvbox dark, soft</span><span class="sw"><i style="background:#fb4934" # red"></i><i style="background:#fe8019" # orange"></i><i style="background:#fabd2f" # yellow"></i><i style="background:#b8bb26" # green"></i><i style="background:#8ec07c" # aqua/cyan"></i><i style="background:#83a598" # blue"></i><i style="background:#d3869b" # purple"></i><i style="background:#d65d0e" # brown"></i></span></li>
+<li class="ti dark " data-slug="hardcore"><span class="tn">Hardcore</span><span class="sw"><i style="background:#f92672" # red"></i><i style="background:#fd971f" # orange"></i><i style="background:#e6db74" # yellow"></i><i style="background:#a6e22e" # green"></i><i style="background:#708387" # cyan"></i><i style="background:#66d9ef" # blue"></i><i style="background:#9e6ffe" # purple"></i><i style="background:#e8b882" # brown"></i></span></li>
+<li class="ti dark " data-slug="heetch-dark"><span class="tn">Heetch Dark</span><span class="sw"><i style="background:#27d9d5"></i><i style="background:#5ba2b6"></i><i style="background:#8f6c97"></i><i style="background:#c33678"></i><i style="background:#f80059"></i><i style="background:#bd0152"></i><i style="background:#82034c"></i><i style="background:#470546"></i></span></li>
+<li class="ti dark " data-slug="helios"><span class="tn">Helios</span><span class="sw"><i style="background:#d72638" # red"></i><i style="background:#eb8413" # orange"></i><i style="background:#f19d1a" # yellow"></i><i style="background:#88b92d" # green"></i><i style="background:#1ba595" # aqua/cyan"></i><i style="background:#1e8bac" # blue"></i><i style="background:#be4264" # purple"></i><i style="background:#c85e0d" # brown"></i></span></li>
+<li class="ti dark " data-slug="humanoid-dark"><span class="tn">Humanoid dark</span><span class="sw"><i style="background:#f11235" # #f11235 red"></i><i style="background:#ff9505" # #ff9505 orange"></i><i style="background:#ffb627" # #ffb627 yellow"></i><i style="background:#02d849" # #02d849 green"></i><i style="background:#0dd9d6" # #0dd9d6 aqua/cyan"></i><i style="background:#00a6fb" # #00a6fb blue"></i><i style="background:#f15ee3" # #f15ee3 purple"></i><i style="background:#b27701" # #b27701 brown"></i></span></li>
+<li class="ti dark " data-slug="icy-dark"><span class="tn">Icy Dark</span><span class="sw"><i style="background:#16c1d9"></i><i style="background:#b3ebf2"></i><i style="background:#80deea"></i><i style="background:#4dd0e1"></i><i style="background:#26c6da"></i><i style="background:#00bcd4"></i><i style="background:#00acc1"></i><i style="background:#0097a7"></i></span></li>
+<li class="ti dark " data-slug="kimber"><span class="tn">Kimber</span><span class="sw"><i style="background:#c88c8c"></i><i style="background:#476c88"></i><i style="background:#d8b56d"></i><i style="background:#99c899"></i><i style="background:#78b4b4"></i><i style="background:#537c9c"></i><i style="background:#86cacd"></i><i style="background:#704f4f"></i></span></li>
+<li class="ti dark " data-slug="materia"><span class="tn">Materia</span><span class="sw"><i style="background:#ec5f67"></i><i style="background:#ea9560"></i><i style="background:#ffcc00"></i><i style="background:#8bd649"></i><i style="background:#80cbc4"></i><i style="background:#89ddff"></i><i style="background:#82aaff"></i><i style="background:#ec5f67"></i></span></li>
+<li class="ti dark " data-slug="material"><span class="tn">Material</span><span class="sw"><i style="background:#f07178"></i><i style="background:#f78c6c"></i><i style="background:#ffcb6b"></i><i style="background:#c3e88d"></i><i style="background:#89ddff"></i><i style="background:#82aaff"></i><i style="background:#c792ea"></i><i style="background:#ff5370"></i></span></li>
+<li class="ti dark " data-slug="material-darker"><span class="tn">Material Darker</span><span class="sw"><i style="background:#f07178"></i><i style="background:#f78c6c"></i><i style="background:#ffcb6b"></i><i style="background:#c3e88d"></i><i style="background:#89ddff"></i><i style="background:#82aaff"></i><i style="background:#c792ea"></i><i style="background:#ff5370"></i></span></li>
+<li class="ti dark " data-slug="material-palenight"><span class="tn">Material Palenight</span><span class="sw"><i style="background:#f07178"></i><i style="background:#f78c6c"></i><i style="background:#ffcb6b"></i><i style="background:#c3e88d"></i><i style="background:#89ddff"></i><i style="background:#82aaff"></i><i style="background:#c792ea"></i><i style="background:#ff5370"></i></span></li>
+<li class="ti dark " data-slug="material-vivid"><span class="tn">Material Vivid</span><span class="sw"><i style="background:#f44336"></i><i style="background:#ff9800"></i><i style="background:#ffeb3b"></i><i style="background:#00e676"></i><i style="background:#00bcd4"></i><i style="background:#2196f3"></i><i style="background:#673ab7"></i><i style="background:#8d6e63"></i></span></li>
+<li class="ti dark " data-slug="mellow-purple"><span class="tn">Mellow Purple</span><span class="sw"><i style="background:#00d9e9"></i><i style="background:#aa00a3"></i><i style="background:#955ae7"></i><i style="background:#05cb0d"></i><i style="background:#b900b1"></i><i style="background:#550068"></i><i style="background:#8991bb"></i><i style="background:#4d6fff"></i></span></li>
+<li class="ti dark " data-slug="mocha"><span class="tn">Mocha</span><span class="sw"><i style="background:#cb6077"></i><i style="background:#d28b71"></i><i style="background:#f4bc87"></i><i style="background:#beb55b"></i><i style="background:#7bbda4"></i><i style="background:#8ab3b5"></i><i style="background:#a89bb9"></i><i style="background:#bb9584"></i></span></li>
+<li class="ti dark " data-slug="nord"><span class="tn">Nord</span><span class="sw"><i style="background:#bf616a"></i><i style="background:#d08770"></i><i style="background:#ebcb8b"></i><i style="background:#a3be8c"></i><i style="background:#88c0d0"></i><i style="background:#81a1c1"></i><i style="background:#b48ead"></i><i style="background:#5e81ac"></i></span></li>
+<li class="ti dark " data-slug="nova"><span class="tn">Nova</span><span class="sw"><i style="background:#83afe5"></i><i style="background:#7fc1ca"></i><i style="background:#a8ce93"></i><i style="background:#7fc1ca"></i><i style="background:#f2c38f"></i><i style="background:#83afe5"></i><i style="background:#9a93e1"></i><i style="background:#f2c38f"></i></span></li>
+<li class="ti dark " data-slug="ocean"><span class="tn">Ocean</span><span class="sw"><i style="background:#bf616a"></i><i style="background:#d08770"></i><i style="background:#ebcb8b"></i><i style="background:#a3be8c"></i><i style="background:#96b5b4"></i><i style="background:#8fa1b3"></i><i style="background:#b48ead"></i><i style="background:#ab7967"></i></span></li>
+<li class="ti dark " data-slug="onedark"><span class="tn">OneDark</span><span class="sw"><i style="background:#e06c75"></i><i style="background:#d19a66"></i><i style="background:#e5c07b"></i><i style="background:#98c379"></i><i style="background:#56b6c2"></i><i style="background:#61afef"></i><i style="background:#c678dd"></i><i style="background:#be5046"></i></span></li>
+<li class="ti dark " data-slug="outrun-dark"><span class="tn">Outrun Dark</span><span class="sw"><i style="background:#ff4242"></i><i style="background:#fc8d28"></i><i style="background:#f3e877"></i><i style="background:#59f176"></i><i style="background:#0ef0f0"></i><i style="background:#66b0ff"></i><i style="background:#f10596"></i><i style="background:#f003ef"></i></span></li>
+<li class="ti dark " data-slug="papercolor-dark"><span class="tn">PaperColor Dark</span><span class="sw"><i style="background:#585858" # variables, xml tags, markup link text, markup lists, diff deleted"></i><i style="background:#5faf5f" # integers, boolean, constants, xml attributes, markup link url"></i><i style="background:#afd700" # classes, markup bold, search text background"></i><i style="background:#af87d7" # strings, inherited class, markup code, diff inserted"></i><i style="background:#ffaf00" # support, regular expressions, escape characters, markup quotes"></i><i style="background:#ff5faf" # functions, methods, attribute ids, headings"></i><i style="background:#00afaf" # keywords, storage, selector, markup italic, diff changed"></i><i style="background:#5f8787" # deprecated, opening/closing embedded language tags, e.g. <?php ?>"></i></span></li>
+<li class="ti dark " data-slug="porple"><span class="tn">Porple</span><span class="sw"><i style="background:#f84547" # red"></i><i style="background:#d28e5d" # orange"></i><i style="background:#efa16b" # yellow"></i><i style="background:#95c76f" # green"></i><i style="background:#64878f" # cyan"></i><i style="background:#8485ce" # blue"></i><i style="background:#b74989" # purple"></i><i style="background:#986841" # brown"></i></span></li>
+<li class="ti dark " data-slug="rebecca"><span class="tn">Rebecca</span><span class="sw"><i style="background:#a0a0c5" # variables"></i><i style="background:#efe4a1" # constants"></i><i style="background:#ae81ff" # search text background"></i><i style="background:#6dfedf" # strings"></i><i style="background:#8eaee0" # regex, escaped chars"></i><i style="background:#2de0a7" # functions"></i><i style="background:#7aa5ff" # keywords"></i><i style="background:#ff79c6" # deprecations"></i></span></li>
+<li class="ti dark " data-slug="ros--pine"><span class="tn">Rosé Pine</span><span class="sw"><i style="background:#eb6f92"></i><i style="background:#f6c177"></i><i style="background:#ebbcba"></i><i style="background:#31748f"></i><i style="background:#9ccfd8"></i><i style="background:#c4a7e7"></i><i style="background:#f6c177"></i><i style="background:#524f67"></i></span></li>
+<li class="ti dark " data-slug="rose-pine"><span class="tn">Rosé Pine</span><span class="sw"><i style="background:#eb6f92"></i><i style="background:#f6c177"></i><i style="background:#ebbcba"></i><i style="background:#31748f"></i><i style="background:#9ccfd8"></i><i style="background:#c4a7e7"></i><i style="background:#f6c177"></i><i style="background:#524f67"></i></span></li>
+<li class="ti dark " data-slug="rose-pine-moon"><span class="tn">Rosé Pine Moon</span><span class="sw"><i style="background:#eb6f92"></i><i style="background:#f6c177"></i><i style="background:#ea9a97"></i><i style="background:#3e8fb0"></i><i style="background:#9ccfd8"></i><i style="background:#c4a7e7"></i><i style="background:#f6c177"></i><i style="background:#56526e"></i></span></li>
+<li class="ti dark " data-slug="sandcastle"><span class="tn">Sandcastle</span><span class="sw"><i style="background:#83a598"></i><i style="background:#a07e3b"></i><i style="background:#a07e3b"></i><i style="background:#528b8b"></i><i style="background:#83a598"></i><i style="background:#83a598"></i><i style="background:#d75f5f"></i><i style="background:#a87322"></i></span></li>
+<li class="ti dark " data-slug="shades-of-purple"><span class="tn">Shades of Purple</span><span class="sw"><i style="background:#d90429" # variables"></i><i style="background:#f92a1c" # constants"></i><i style="background:#ffe700" # search text background"></i><i style="background:#3ad900" # strings"></i><i style="background:#00c5c7" # regex, escaped chars"></i><i style="background:#6943ff" # functions"></i><i style="background:#ff2c70" # keywords"></i><i style="background:#79e8fb" # deprecations"></i></span></li>
+<li class="ti dark " data-slug="snazzy"><span class="tn">Snazzy</span><span class="sw"><i style="background:#ff5c57"></i><i style="background:#ff9f43"></i><i style="background:#f3f99d"></i><i style="background:#5af78e"></i><i style="background:#9aedfe"></i><i style="background:#57c7ff"></i><i style="background:#ff6ac1"></i><i style="background:#b2643c"></i></span></li>
+<li class="ti dark " data-slug="solar-flare"><span class="tn">Solar Flare</span><span class="sw"><i style="background:#ef5253"></i><i style="background:#e66b2b"></i><i style="background:#e4b51c"></i><i style="background:#7cc844"></i><i style="background:#52cbb0"></i><i style="background:#33b5e1"></i><i style="background:#a363d5"></i><i style="background:#d73c9a"></i></span></li>
+<li class="ti dark " data-slug="solarized-dark"><span class="tn">Solarized Dark</span><span class="sw"><i style="background:#dc322f"></i><i style="background:#cb4b16"></i><i style="background:#b58900"></i><i style="background:#859900"></i><i style="background:#2aa198"></i><i style="background:#268bd2"></i><i style="background:#6c71c4"></i><i style="background:#d33682"></i></span></li>
+<li class="ti dark " data-slug="tango"><span class="tn">Tango</span><span class="sw"><i style="background:#cc0000"></i><i style="background:#ef2929"></i><i style="background:#c4a000"></i><i style="background:#4e9a06"></i><i style="background:#06989a"></i><i style="background:#3465a4"></i><i style="background:#75507b"></i><i style="background:#34e2e2"></i></span></li>
+<li class="ti dark " data-slug="tender"><span class="tn">tender</span><span class="sw"><i style="background:#f43753"  # color01 red"></i><i style="background:#dc9656"  # color16"></i><i style="background:#ffc24b"  # color03 yellow"></i><i style="background:#c9d05c"  # color02 green"></i><i style="background:#73cef4"  # color06 cyan"></i><i style="background:#b3deef"  # color04 blue"></i><i style="background:#d3b987"  # color05 magenta"></i><i style="background:#a16946"  # color17"></i></span></li>
+<li class="ti dark " data-slug="twilight"><span class="tn">Twilight</span><span class="sw"><i style="background:#cf6a4c"></i><i style="background:#cda869"></i><i style="background:#f9ee98"></i><i style="background:#8f9d6a"></i><i style="background:#afc4db"></i><i style="background:#7587a6"></i><i style="background:#9b859d"></i><i style="background:#9b703f"></i></span></li>
+<li class="ti dark " data-slug="vice-dark"><span class="tn">Vice Dark</span><span class="sw"><i style="background:#ff29a8"></i><i style="background:#85ffe0"></i><i style="background:#f0ffaa"></i><i style="background:#0badff"></i><i style="background:#8265ff"></i><i style="background:#00eaff"></i><i style="background:#00f6d9"></i><i style="background:#ff3d81"></i></span></li>
+<li class="ti dark " data-slug="vulcan"><span class="tn">vulcan</span><span class="sw"><i style="background:#818591"></i><i style="background:#9198a3"></i><i style="background:#adb4b9"></i><i style="background:#977d7c"></i><i style="background:#977d7c"></i><i style="background:#977d7c"></i><i style="background:#9198a3"></i><i style="background:#977d7c"></i></span></li>
+<li class="ti dark " data-slug="woodland"><span class="tn">Woodland</span><span class="sw"><i style="background:#d35c5c"></i><i style="background:#ca7f32"></i><i style="background:#e0ac16"></i><i style="background:#b7ba53"></i><i style="background:#6eb958"></i><i style="background:#88a4d3"></i><i style="background:#bb90e2"></i><i style="background:#b49368"></i></span></li>
+<li class="ti dark " data-slug="xcode-dusk"><span class="tn">XCode Dusk</span><span class="sw"><i style="background:#b21889"></i><i style="background:#786dc5"></i><i style="background:#438288"></i><i style="background:#df0002"></i><i style="background:#00a0be"></i><i style="background:#790ead"></i><i style="background:#b21889"></i><i style="background:#c77c48"></i></span></li>
+<li class="ti dark " data-slug="zenburn"><span class="tn">Zenburn</span><span class="sw"><i style="background:#dca3a3"></i><i style="background:#dfaf8f"></i><i style="background:#e0cf9f"></i><i style="background:#5f7f5f"></i><i style="background:#93e0e3"></i><i style="background:#7cb8bb"></i><i style="background:#dc8cc3"></i><i style="background:#000000"></i></span></li>
+<li class="ti light " data-slug="atelier-cave-light"><span class="tn">Atelier Cave Light</span><span class="sw"><i style="background:#be4678"></i><i style="background:#aa573c"></i><i style="background:#a06e3b"></i><i style="background:#2a9292"></i><i style="background:#398bc6"></i><i style="background:#576ddb"></i><i style="background:#955ae7"></i><i style="background:#bf40bf"></i></span></li>
+<li class="ti light " data-slug="atelier-dune-light"><span class="tn">Atelier Dune Light</span><span class="sw"><i style="background:#d73737"></i><i style="background:#b65611"></i><i style="background:#ae9513"></i><i style="background:#60ac39"></i><i style="background:#1fad83"></i><i style="background:#6684e1"></i><i style="background:#b854d4"></i><i style="background:#d43552"></i></span></li>
+<li class="ti light " data-slug="atelier-estuary-light"><span class="tn">Atelier Estuary Light</span><span class="sw"><i style="background:#ba6236"></i><i style="background:#ae7313"></i><i style="background:#a5980d"></i><i style="background:#7d9726"></i><i style="background:#5b9d48"></i><i style="background:#36a166"></i><i style="background:#5f9182"></i><i style="background:#9d6c7c"></i></span></li>
+<li class="ti light " data-slug="atelier-forest-light"><span class="tn">Atelier Forest Light</span><span class="sw"><i style="background:#f22c40"></i><i style="background:#df5320"></i><i style="background:#c38418"></i><i style="background:#7b9726"></i><i style="background:#3d97b8"></i><i style="background:#407ee7"></i><i style="background:#6666ea"></i><i style="background:#c33ff3"></i></span></li>
+<li class="ti light " data-slug="atelier-heath-light"><span class="tn">Atelier Heath Light</span><span class="sw"><i style="background:#ca402b"></i><i style="background:#a65926"></i><i style="background:#bb8a35"></i><i style="background:#918b3b"></i><i style="background:#159393"></i><i style="background:#516aec"></i><i style="background:#7b59c0"></i><i style="background:#cc33cc"></i></span></li>
+<li class="ti light " data-slug="atelier-lakeside-light"><span class="tn">Atelier Lakeside Light</span><span class="sw"><i style="background:#d22d72"></i><i style="background:#935c25"></i><i style="background:#8a8a0f"></i><i style="background:#568c3b"></i><i style="background:#2d8f6f"></i><i style="background:#257fad"></i><i style="background:#6b6bb8"></i><i style="background:#b72dd2"></i></span></li>
+<li class="ti light " data-slug="atelier-plateau-light"><span class="tn">Atelier Plateau Light</span><span class="sw"><i style="background:#ca4949"></i><i style="background:#b45a3c"></i><i style="background:#a06e3b"></i><i style="background:#4b8b8b"></i><i style="background:#5485b6"></i><i style="background:#7272ca"></i><i style="background:#8464c4"></i><i style="background:#bd5187"></i></span></li>
+<li class="ti light " data-slug="atelier-savanna-light"><span class="tn">Atelier Savanna Light</span><span class="sw"><i style="background:#b16139"></i><i style="background:#9f713c"></i><i style="background:#a07e3b"></i><i style="background:#489963"></i><i style="background:#1c9aa0"></i><i style="background:#478c90"></i><i style="background:#55859b"></i><i style="background:#867469"></i></span></li>
+<li class="ti light " data-slug="atelier-seaside-light"><span class="tn">Atelier Seaside Light</span><span class="sw"><i style="background:#e6193c"></i><i style="background:#87711d"></i><i style="background:#98981b"></i><i style="background:#29a329"></i><i style="background:#1999b3"></i><i style="background:#3d62f5"></i><i style="background:#ad2bee"></i><i style="background:#e619c3"></i></span></li>
+<li class="ti light " data-slug="atelier-sulphurpool-light"><span class="tn">Atelier Sulphurpool Light</span><span class="sw"><i style="background:#c94922"></i><i style="background:#c76b29"></i><i style="background:#c08b30"></i><i style="background:#ac9739"></i><i style="background:#22a2c9"></i><i style="background:#3d8fd1"></i><i style="background:#6679cc"></i><i style="background:#9c637a"></i></span></li>
+<li class="ti light " data-slug="brush-trees"><span class="tn">Brush Trees</span><span class="sw"><i style="background:#b38686"></i><i style="background:#d8bba2"></i><i style="background:#aab386"></i><i style="background:#87b386"></i><i style="background:#86b3b3"></i><i style="background:#868cb3"></i><i style="background:#b386b2"></i><i style="background:#b39f9f"></i></span></li>
+<li class="ti light " data-slug="catppuccin-latte"><span class="tn">Catppuccin Latte</span><span class="sw"><i style="background:#d20f39"></i><i style="background:#fe640b"></i><i style="background:#df8e1d"></i><i style="background:#40a02b"></i><i style="background:#179299"></i><i style="background:#1e66f5"></i><i style="background:#8839ef"></i><i style="background:#dd7878"></i></span></li>
+<li class="ti light " data-slug="classic-light"><span class="tn">Classic Light</span><span class="sw"><i style="background:#ac4142"></i><i style="background:#d28445"></i><i style="background:#f4bf75"></i><i style="background:#90a959"></i><i style="background:#75b5aa"></i><i style="background:#6a9fb5"></i><i style="background:#aa759f"></i><i style="background:#8f5536"></i></span></li>
+<li class="ti light " data-slug="cupcake"><span class="tn">Cupcake</span><span class="sw"><i style="background:#d57e85"></i><i style="background:#ebb790"></i><i style="background:#dcb16c"></i><i style="background:#a3b367"></i><i style="background:#69a9a7"></i><i style="background:#7297b9"></i><i style="background:#bb99b4"></i><i style="background:#baa58c"></i></span></li>
+<li class="ti light " data-slug="cupertino"><span class="tn">Cupertino</span><span class="sw"><i style="background:#c41a15" # red"></i><i style="background:#eb8500" # orange"></i><i style="background:#826b28" # yellow"></i><i style="background:#007400" # green"></i><i style="background:#318495" # cyan"></i><i style="background:#0000ff" # blue"></i><i style="background:#a90d91" # purple"></i><i style="background:#826b28" # brown"></i></span></li>
+<li class="ti light " data-slug="default-light"><span class="tn">Default Light</span><span class="sw"><i style="background:#ab4642"></i><i style="background:#dc9656"></i><i style="background:#f7ca88"></i><i style="background:#a1b56c"></i><i style="background:#86c1b9"></i><i style="background:#7cafc2"></i><i style="background:#ba8baf"></i><i style="background:#a16946"></i></span></li>
+<li class="ti light " data-slug="dirtysea"><span class="tn">dirtysea</span><span class="sw"><i style="background:#840000" # (red) variables, xml tags, markup link text, markup lists, diff deleted"></i><i style="background:#006565" # (cyan) integers, boolean, constants, xml attributes, markup link url"></i><i style="background:#755b00" # (brown) classes, markup bold, search text background"></i><i style="background:#730073" # (purple) strings, inherited class, markup code, diff inserted"></i><i style="background:#755b00" # (brown) support, regular expressions, escape characters, markup quotes"></i><i style="background:#007300" # (green) functions, methods, attribute ids, headings"></i><i style="background:#000090" # (blue) keywords, storage, selector, markup italic, diff changed"></i><i style="background:#755b00" # (brown) deprecated, opening/closing embedded language tags, e.g. <?php ?>"></i></span></li>
+<li class="ti light " data-slug="edge-light"><span class="tn">Edge Light</span><span class="sw"><i style="background:#db7070"></i><i style="background:#db7070"></i><i style="background:#d69822"></i><i style="background:#7c9f4b"></i><i style="background:#509c93"></i><i style="background:#6587bf"></i><i style="background:#b870ce"></i><i style="background:#509c93"></i></span></li>
+<li class="ti light " data-slug="fruit-soda"><span class="tn">Fruit Soda</span><span class="sw"><i style="background:#fe3e31"></i><i style="background:#fe6d08"></i><i style="background:#f7e203"></i><i style="background:#47f74c"></i><i style="background:#0f9cfd"></i><i style="background:#2931df"></i><i style="background:#611fce"></i><i style="background:#b16f40"></i></span></li>
+<li class="ti light " data-slug="github"><span class="tn">Github</span><span class="sw"><i style="background:#ed6a43"></i><i style="background:#0086b3"></i><i style="background:#795da3"></i><i style="background:#183691"></i><i style="background:#183691"></i><i style="background:#795da3"></i><i style="background:#a71d5d"></i><i style="background:#333333"></i></span></li>
+<li class="ti light " data-slug="gruvbox-light--hard"><span class="tn">Gruvbox light, hard</span><span class="sw"><i style="background:#9d0006" # red"></i><i style="background:#af3a03" # orange"></i><i style="background:#b57614" # yellow"></i><i style="background:#79740e" # green"></i><i style="background:#427b58" # aqua/cyan"></i><i style="background:#076678" # blue"></i><i style="background:#8f3f71" # purple"></i><i style="background:#d65d0e" # brown"></i></span></li>
+<li class="ti light " data-slug="gruvbox-light--medium"><span class="tn">Gruvbox light, medium</span><span class="sw"><i style="background:#9d0006" # red"></i><i style="background:#af3a03" # orange"></i><i style="background:#b57614" # yellow"></i><i style="background:#79740e" # green"></i><i style="background:#427b58" # aqua/cyan"></i><i style="background:#076678" # blue"></i><i style="background:#8f3f71" # purple"></i><i style="background:#d65d0e" # brown"></i></span></li>
+<li class="ti light " data-slug="gruvbox-light--soft"><span class="tn">Gruvbox light, soft</span><span class="sw"><i style="background:#9d0006" # red"></i><i style="background:#af3a03" # orange"></i><i style="background:#b57614" # yellow"></i><i style="background:#79740e" # green"></i><i style="background:#427b58" # aqua/cyan"></i><i style="background:#076678" # blue"></i><i style="background:#8f3f71" # purple"></i><i style="background:#d65d0e" # brown"></i></span></li>
+<li class="ti light " data-slug="heetch-light"><span class="tn">Heetch Light</span><span class="sw"><i style="background:#27d9d5"></i><i style="background:#bdb6c5"></i><i style="background:#5ba2b6"></i><i style="background:#f80059"></i><i style="background:#c33678"></i><i style="background:#47f9f5"></i><i style="background:#bd0152"></i><i style="background:#dedae2"></i></span></li>
+<li class="ti light " data-slug="humanoid-light"><span class="tn">Humanoid light</span><span class="sw"><i style="background:#b0151a" # #b0151a red"></i><i style="background:#ff3d00" # #ff3d00 orange"></i><i style="background:#ffb627" # #ffb627 yellow"></i><i style="background:#388e3c" # #388e3c green"></i><i style="background:#008e8e" # #008e8e aqua/cyan"></i><i style="background:#0082c9" # #0082c9 blue"></i><i style="background:#700f98" # #700f98 purple"></i><i style="background:#b27701" # #b27701 brown"></i></span></li>
+<li class="ti light " data-slug="material-lighter"><span class="tn">Material Lighter</span><span class="sw"><i style="background:#ff5370"></i><i style="background:#f76d47"></i><i style="background:#ffb62c"></i><i style="background:#91b859"></i><i style="background:#39adb5"></i><i style="background:#6182b8"></i><i style="background:#7c4dff"></i><i style="background:#e53935"></i></span></li>
+<li class="ti light " data-slug="mexico-light"><span class="tn">Mexico Light</span><span class="sw"><i style="background:#ab4642"></i><i style="background:#dc9656"></i><i style="background:#f79a0e"></i><i style="background:#538947"></i><i style="background:#4b8093"></i><i style="background:#7cafc2"></i><i style="background:#96609e"></i><i style="background:#a16946"></i></span></li>
+<li class="ti light " data-slug="one-light"><span class="tn">One Light</span><span class="sw"><i style="background:#ca1243"></i><i style="background:#d75f00"></i><i style="background:#c18401"></i><i style="background:#50a14f"></i><i style="background:#0184bc"></i><i style="background:#4078f2"></i><i style="background:#a626a4"></i><i style="background:#986801"></i></span></li>
+<li class="ti light " data-slug="papercolor-light"><span class="tn">PaperColor Light</span><span class="sw"><i style="background:#bcbcbc" # variables, xml tags, markup link text, markup lists, diff deleted"></i><i style="background:#d70000" # integers, boolean, constants, xml attributes, markup link url"></i><i style="background:#d70087" # classes, markup bold, search text background"></i><i style="background:#8700af" # strings, inherited class, markup code, diff inserted"></i><i style="background:#d75f00" # support, regular expressions, escape characters, markup quotes"></i><i style="background:#d75f00" # functions, methods, attribute ids, headings"></i><i style="background:#005faf" # keywords, storage, selector, markup italic, diff changed"></i><i style="background:#005f87" # deprecated, opening/closing embedded language tags, e.g. <?php ?>"></i></span></li>
+<li class="ti light " data-slug="rose-pine-dawn"><span class="tn">Rosé Pine Dawn</span><span class="sw"><i style="background:#b4637a"></i><i style="background:#ea9d34"></i><i style="background:#d7827e"></i><i style="background:#286983"></i><i style="background:#56949f"></i><i style="background:#907aa9"></i><i style="background:#ea9d34"></i><i style="background:#cecacd"></i></span></li>
+<li class="ti light " data-slug="sagelight"><span class="tn">Sagelight</span><span class="sw"><i style="background:#fa8480"></i><i style="background:#ffaa61"></i><i style="background:#ffdc61"></i><i style="background:#a0d2c8"></i><i style="background:#a2d6f5"></i><i style="background:#a0a7d2"></i><i style="background:#c8a0d2"></i><i style="background:#d2b2a0"></i></span></li>
+<li class="ti light " data-slug="solarized-light"><span class="tn">Solarized Light</span><span class="sw"><i style="background:#dc322f"></i><i style="background:#cb4b16"></i><i style="background:#b58900"></i><i style="background:#859900"></i><i style="background:#2aa198"></i><i style="background:#268bd2"></i><i style="background:#6c71c4"></i><i style="background:#d33682"></i></span></li>
+    </ul>
+  </aside>
+
+  <!-- Main -->
+  <main id="main">
+
+    <div id="prompt-header">
+<span class="p-user">visitor@terminal</span>:<span class="p-path">~/tools/worldtime</span> <span style="opacity:0.3">$</span> <span class="p-cmd">wt</span> <span class="p-flag">--date 2026-03-14</span>
+    </div>
+
+    <div id="term-wrap">
+      <div id="term-window">
+        <div id="term-bar">
+          <span class="dot dot-r"></span>
+          <span class="dot dot-y"></span>
+          <span class="dot dot-g"></span>
+          <span id="term-bar-title">wt &mdash; world time</span>
+        </div>
+        <div id="term-body">
+          <pre id="term-pre"><span style="color:var(--base05);background:var(--base00);font-weight:bold"> wt — World Time  </span><span style="color:var(--base05);background:var(--base00)">  2026-03-14 Saturday                                                             </span>
+<span style="color:var(--base05);background:var(--base00)">┌ Timezones ───────────────────────────────────────────────────────────────────────────────────────┐</span>
+<span style="color:var(--base05);background:var(--base00)">│</span><span style="color:var(--base00);background:var(--base0D);font-weight:bold">Hr  </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base00);background:var(--base0D);font-weight:bold">🏠</span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base00);background:var(--base0D);font-weight:bold">GZ  </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base00);background:var(--base0D);font-weight:bold">KC    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base00);background:var(--base0D);font-weight:bold">LN    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base00);background:var(--base0D);font-weight:bold">CN    </span><span style="color:var(--base05);background:var(--base00)">                                                                  │</span>
+<span style="color:var(--base05);background:var(--base00)">│</span><span style="color:var(--base00);background:var(--base0D);font-weight:bold">    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base00);background:var(--base0D);font-weight:bold">±0h 16</span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base00);background:var(--base0D);font-weight:bold">-6h 10</span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base00);background:var(--base0D);font-weight:bold">-7h 09</span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base00);background:var(--base0D);font-weight:bold">-6h 10</span><span style="color:var(--base05);background:var(--base00)">                                                                  │</span>
+<span style="color:var(--base05);background:var(--base00)">│00   </span><span style="color:var(--base00);background:var(--base01)">⚠     </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base00);background:var(--base08)">⚠     </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base00);background:var(--base0A)">⚠     </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base00);background:var(--base08)">⚠     </span><span style="color:var(--base05);background:var(--base00)">                                                                  │</span>
+<span style="color:var(--base05);background:var(--base00)">│01   </span><span style="color:var(--base00);background:var(--base01)">⚠     </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base00);background:var(--base08)">⚠     </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base00);background:var(--base08)">⚠     </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base00);background:var(--base08)">⚠     </span><span style="color:var(--base05);background:var(--base00)">                                                                  │</span>
+<span style="color:var(--base05);background:var(--base00)">│02   </span><span style="color:var(--base00);background:var(--base01)">⚠     </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base00);background:var(--base01)">⚠     </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base00);background:var(--base08)">⚠     </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base00);background:var(--base01)">⚠     </span><span style="color:var(--base05);background:var(--base00)">                                                                  │</span>
+<span style="color:var(--base05);background:var(--base00)">│03   </span><span style="color:var(--base00);background:var(--base01)">⚠     </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base00);background:var(--base01)">⚠     </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base00);background:var(--base01)">⚠     </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base00);background:var(--base01)">⚠     </span><span style="color:var(--base05);background:var(--base00)">                                                                  │</span>
+<span style="color:var(--base05);background:var(--base00)">│04   </span><span style="color:var(--base00);background:var(--base01)">⚠     </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base00);background:var(--base01)">⚠     </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base00);background:var(--base01)">⚠     </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base00);background:var(--base01)">⚠     </span><span style="color:var(--base05);background:var(--base00)">                                                                  │</span>
+<span style="color:var(--base05);background:var(--base00)">│05   </span><span style="color:var(--base00);background:var(--base09)">⚠     </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base00);background:var(--base01)">⚠     </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base00);background:var(--base01)">⚠     </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base00);background:var(--base01)">⚠     </span><span style="color:var(--base05);background:var(--base00)">                                                                  │</span>
+<span style="color:var(--base05);background:var(--base00)">│06   </span><span style="color:var(--base00);background:var(--base09)">⚠     </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base00);background:var(--base01)">⚠     </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base00);background:var(--base01)">⚠     </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base00);background:var(--base01)">⚠     </span><span style="color:var(--base05);background:var(--base00)">                                                                  │</span>
+<span style="color:var(--base05);background:var(--base00)">│07   </span><span style="color:var(--base02);background:var(--base0A)">07    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base0B);background:var(--base01)">01    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base0B);background:var(--base01)">00    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base0B);background:var(--base01)">01    </span><span style="color:var(--base05);background:var(--base00)">                                                                  │</span>
+<span style="color:var(--base05);background:var(--base00)">│08   </span><span style="color:var(--base02);background:var(--base0A)">08    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base0B);background:var(--base01)">02    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base0B);background:var(--base01)">01    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base0B);background:var(--base01)">02    </span><span style="color:var(--base05);background:var(--base00)">                                                                  │</span>
+<span style="color:var(--base05);background:var(--base00)">│09   </span><span style="color:var(--base02);background:var(--base0A)">09    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base0B);background:var(--base01)">03    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base0B);background:var(--base01)">02    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base0B);background:var(--base01)">03    </span><span style="color:var(--base05);background:var(--base00)">                                                                  │</span>
+<span style="color:var(--base05);background:var(--base00)">│</span><span style="color:var(--base05);background:var(--base00);font-weight:bold">10  </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base0A)">10    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base0B);background:var(--base01)">04    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base0B);background:var(--base01)">03    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base0B);background:var(--base01)">04    </span><span style="color:var(--base05);background:var(--base00)">                                                                  │</span>
+<span style="color:var(--base05);background:var(--base00)">│11   </span><span style="color:var(--base02);background:var(--base0A)">11    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base09)">05    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base0B);background:var(--base01)">04    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base09)">05    </span><span style="color:var(--base05);background:var(--base00)">                                                                  │</span>
+<span style="color:var(--base05);background:var(--base00)">│12   </span><span style="color:var(--base02);background:var(--base0A)">12    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base09)">06    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base09)">05    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base09)">06    </span><span style="color:var(--base05);background:var(--base00)">                                                                  │</span>
+<span style="color:var(--base05);background:var(--base00)">│13   </span><span style="color:var(--base02);background:var(--base0A)">13    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base0A)">07    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base09)">06    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base0A)">07    </span><span style="color:var(--base05);background:var(--base00)">                                                                  │</span>
+<span style="color:var(--base05);background:var(--base00)">│14   </span><span style="color:var(--base02);background:var(--base0A)">14    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base0A)">08    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base0A)">07    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base0A)">08    </span><span style="color:var(--base05);background:var(--base00)">                                                                  │</span>
+<span style="color:var(--base05);background:var(--base00)">│15   </span><span style="color:var(--base02);background:var(--base0A)">15    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base0A)">09    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base0A)">08    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base0A)">09    </span><span style="color:var(--base05);background:var(--base00)">                                                                  │</span>
+<span style="color:var(--base05);background:var(--base00)">│16   </span><span style="color:var(--base02);background:var(--base0A)">16    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base0A)">10    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base0A)">09    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base0A)">10    </span><span style="color:var(--base05);background:var(--base00)">                                                                  │</span>
+<span style="color:var(--base05);background:var(--base00)">│17   </span><span style="color:var(--base02);background:var(--base0A)">17    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base0A)">11    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base0A)">10    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base0A)">11    </span><span style="color:var(--base05);background:var(--base00)">                                                                  │</span>
+<span style="color:var(--base05);background:var(--base00)">│18   </span><span style="color:var(--base02);background:var(--base08)">18    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base0A)">12    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base0A)">11    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base0A)">12    </span><span style="color:var(--base05);background:var(--base00)">                                                                  │</span>
+<span style="color:var(--base05);background:var(--base00)">│19   </span><span style="color:var(--base02);background:var(--base08)">19    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base0A)">13    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base0A)">12    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base0A)">13    </span><span style="color:var(--base05);background:var(--base00)">                                                                  │</span>
+<span style="color:var(--base05);background:var(--base00)">│20   </span><span style="color:var(--base0B);background:var(--base01)">20    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base0A)">14    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base0A)">13    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base0A)">14    </span><span style="color:var(--base05);background:var(--base00)">                                                                  │</span>
+<span style="color:var(--base05);background:var(--base00)">│21   </span><span style="color:var(--base0B);background:var(--base01)">21    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base0A)">15    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base0A)">14    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base0A)">15    </span><span style="color:var(--base05);background:var(--base00)">                                                                  │</span>
+<span style="color:var(--base05);background:var(--base00)">│22   </span><span style="color:var(--base0B);background:var(--base01)">22    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base0A)">16    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base0A)">15    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base0A)">16    </span><span style="color:var(--base05);background:var(--base00)">                                                                  │</span>
+<span style="color:var(--base05);background:var(--base00)">│23   </span><span style="color:var(--base0B);background:var(--base01)">23    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base0A)">17    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base0A)">16    </span><span style="color:var(--base05);background:var(--base00)"> </span><span style="color:var(--base02);background:var(--base0A)">17    </span><span style="color:var(--base05);background:var(--base00)">                                                                  │</span>
+<span style="color:var(--base05);background:var(--base00)">└──────────────────────────────────────────────────────────────────────────────────────────────────┘</span>
+<span style="color:var(--base05);background:var(--base00)">┌ Calendar ────────────────────────────────────────────────────────────────────────────────────────┐</span>
+<span style="color:var(--base05);background:var(--base00)">│ ◀   Thu 12    Fri 13   </span><span style="color:var(--base05);background:var(--base00);font-weight:bold"> Sat 14 ★ </span><span style="color:var(--base05);background:var(--base00)"> Sun 15    Mon 16     ▶   []:day  ↑↓:row  ←→:col  t:today  q:qui│</span>
+<span style="color:var(--base05);background:var(--base00)">└──────────────────────────────────────────────────────────────────────────────────────────────────┘</span></pre>
+        </div>
+      </div>
+    </div>
+
+    <div id="meta-row">
+      <div>
+        <a href="https://github.com/abcsds/worldtime">github.com/abcsds/worldtime</a>
+        &nbsp;&middot;&nbsp;
+        <a href="https://github.com/abcsds/worldtime/releases">install</a>
+      </div>
+      <div id="meta-theme-name">theme: <span id="current-theme-name">catppuccin mocha</span></div>
+    </div>
+
+  </main>
+
+  <!-- Status bar -->
+  <footer id="statusbar">
+    <div class="sb-seg"><span class="hi">INS</span></div>
+    <div class="sb-seg">rust &middot; ratatui &middot; base16</div>
+    <div class="sb-seg"><span class="hi" id="sb-theme">catppuccin-mocha</span></div>
+    <div class="sb-seg">100&times;32</div>
+    <div class="sb-seg sb-right">
+      nix run <span class="hi">github:abcsds/worldtime</span>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+const THEMES = [{"name":"Apprentice","author":"romainl","dark":true,"base00":"262626","base01":"af5f5f","base02":"5f875f","base03":"87875f","base04":"5f87af","base05":"5f5f87","base06":"5f8787","base07":"6c6c6c","base08":"444444","base09":"ff8700","base0A":"87af87","base0B":"ffffaf","base0C":"87afd7","base0D":"8787af","base0E":"5fafaf","base0F":"bcbcbc","slug":"apprentice"},{"name":"Atelier Cave","author":"Bram de Haan (http://atelierbramdehaan.nl)","dark":true,"base00":"19171c","base01":"26232a","base02":"585260","base03":"655f6d","base04":"7e7887","base05":"8b8792","base06":"e2dfe7","base07":"efecf4","base08":"be4678","base09":"aa573c","base0A":"a06e3b","base0B":"2a9292","base0C":"398bc6","base0D":"576ddb","base0E":"955ae7","base0F":"bf40bf","slug":"atelier-cave"},{"name":"Atelier Dune","author":"Bram de Haan (http://atelierbramdehaan.nl)","dark":true,"base00":"20201d","base01":"292824","base02":"6e6b5e","base03":"7d7a68","base04":"999580","base05":"a6a28c","base06":"e8e4cf","base07":"fefbec","base08":"d73737","base09":"b65611","base0A":"ae9513","base0B":"60ac39","base0C":"1fad83","base0D":"6684e1","base0E":"b854d4","base0F":"d43552","slug":"atelier-dune"},{"name":"Atelier Estuary","author":"Bram de Haan (http://atelierbramdehaan.nl)","dark":true,"base00":"22221b","base01":"302f27","base02":"5f5e4e","base03":"6c6b5a","base04":"878573","base05":"929181","base06":"e7e6df","base07":"f4f3ec","base08":"ba6236","base09":"ae7313","base0A":"a5980d","base0B":"7d9726","base0C":"5b9d48","base0D":"36a166","base0E":"5f9182","base0F":"9d6c7c","slug":"atelier-estuary"},{"name":"Atelier Forest","author":"Bram de Haan (http://atelierbramdehaan.nl)","dark":true,"base00":"1b1918","base01":"2c2421","base02":"68615e","base03":"766e6b","base04":"9c9491","base05":"a8a19f","base06":"e6e2e0","base07":"f1efee","base08":"f22c40","base09":"df5320","base0A":"c38418","base0B":"7b9726","base0C":"3d97b8","base0D":"407ee7","base0E":"6666ea","base0F":"c33ff3","slug":"atelier-forest"},{"name":"Atelier Heath","author":"Bram de Haan (http://atelierbramdehaan.nl)","dark":true,"base00":"1b181b","base01":"292329","base02":"695d69","base03":"776977","base04":"9e8f9e","base05":"ab9bab","base06":"d8cad8","base07":"f7f3f7","base08":"ca402b","base09":"a65926","base0A":"bb8a35","base0B":"918b3b","base0C":"159393","base0D":"516aec","base0E":"7b59c0","base0F":"cc33cc","slug":"atelier-heath"},{"name":"Atelier Lakeside","author":"Bram de Haan (http://atelierbramdehaan.nl)","dark":true,"base00":"161b1d","base01":"1f292e","base02":"516d7b","base03":"5a7b8c","base04":"7195a8","base05":"7ea2b4","base06":"c1e4f6","base07":"ebf8ff","base08":"d22d72","base09":"935c25","base0A":"8a8a0f","base0B":"568c3b","base0C":"2d8f6f","base0D":"257fad","base0E":"6b6bb8","base0F":"b72dd2","slug":"atelier-lakeside"},{"name":"Atelier Plateau","author":"Bram de Haan (http://atelierbramdehaan.nl)","dark":true,"base00":"1b1818","base01":"292424","base02":"585050","base03":"655d5d","base04":"7e7777","base05":"8a8585","base06":"e7dfdf","base07":"f4ecec","base08":"ca4949","base09":"b45a3c","base0A":"a06e3b","base0B":"4b8b8b","base0C":"5485b6","base0D":"7272ca","base0E":"8464c4","base0F":"bd5187","slug":"atelier-plateau"},{"name":"Atelier Savanna","author":"Bram de Haan (http://atelierbramdehaan.nl)","dark":true,"base00":"171c19","base01":"232a25","base02":"526057","base03":"5f6d64","base04":"78877d","base05":"87928a","base06":"dfe7e2","base07":"ecf4ee","base08":"b16139","base09":"9f713c","base0A":"a07e3b","base0B":"489963","base0C":"1c9aa0","base0D":"478c90","base0E":"55859b","base0F":"867469","slug":"atelier-savanna"},{"name":"Atelier Seaside","author":"Bram de Haan (http://atelierbramdehaan.nl)","dark":true,"base00":"131513","base01":"242924","base02":"5e6e5e","base03":"687d68","base04":"809980","base05":"8ca68c","base06":"cfe8cf","base07":"f4fbf4","base08":"e6193c","base09":"87711d","base0A":"98981b","base0B":"29a329","base0C":"1999b3","base0D":"3d62f5","base0E":"ad2bee","base0F":"e619c3","slug":"atelier-seaside"},{"name":"Atelier Sulphurpool","author":"Bram de Haan (http://atelierbramdehaan.nl)","dark":true,"base00":"202746","base01":"293256","base02":"5e6687","base03":"6b7394","base04":"898ea4","base05":"979db4","base06":"dfe2f1","base07":"f5f7ff","base08":"c94922","base09":"c76b29","base0A":"c08b30","base0B":"ac9739","base0C":"22a2c9","base0D":"3d8fd1","base0E":"6679cc","base0F":"9c637a","slug":"atelier-sulphurpool"},{"name":"Atlas","author":"Alex Lende (https://ajlende.com)","dark":true,"base00":"002635","base01":"00384d","base02":"517f8d","base03":"6c8b91","base04":"869696","base05":"a1a19a","base06":"e6e6dc","base07":"fafaf8","base08":"ff5a67","base09":"f08e48","base0A":"ffcc1b","base0B":"7fc06e","base0C":"5dd7b9","base0D":"14747e","base0E":"9a70a4","base0F":"c43060","slug":"atlas"},{"name":"Black Metal","author":"metalelf0 (https://github.com/metalelf0)","dark":true,"base00":"000000","base01":"121212","base02":"222222","base03":"333333","base04":"999999","base05":"c1c1c1","base06":"999999","base07":"c1c1c1","base08":"5f8787","base09":"aaaaaa","base0A":"a06666","base0B":"dd9999","base0C":"aaaaaa","base0D":"888888","base0E":"999999","base0F":"444444","slug":"black-metal"},{"name":"Black Metal (Bathory)","author":"metalelf0 (https://github.com/metalelf0)","dark":true,"base00":"000000","base01":"121212","base02":"222222","base03":"333333","base04":"999999","base05":"c1c1c1","base06":"999999","base07":"c1c1c1","base08":"5f8787","base09":"aaaaaa","base0A":"e78a53","base0B":"fbcb97","base0C":"aaaaaa","base0D":"888888","base0E":"999999","base0F":"444444","slug":"black-metal--bathory-"},{"name":"Black Metal (Burzum)","author":"metalelf0 (https://github.com/metalelf0)","dark":true,"base00":"000000","base01":"121212","base02":"222222","base03":"333333","base04":"999999","base05":"c1c1c1","base06":"999999","base07":"c1c1c1","base08":"5f8787","base09":"aaaaaa","base0A":"99bbaa","base0B":"ddeecc","base0C":"aaaaaa","base0D":"888888","base0E":"999999","base0F":"444444","slug":"black-metal--burzum-"},{"name":"Black Metal (Dark Funeral)","author":"metalelf0 (https://github.com/metalelf0)","dark":true,"base00":"000000","base01":"121212","base02":"222222","base03":"333333","base04":"999999","base05":"c1c1c1","base06":"999999","base07":"c1c1c1","base08":"5f8787","base09":"aaaaaa","base0A":"5f81a5","base0B":"d0dfee","base0C":"aaaaaa","base0D":"888888","base0E":"999999","base0F":"444444","slug":"black-metal--dark-funeral-"},{"name":"Black Metal (Gorgoroth)","author":"metalelf0 (https://github.com/metalelf0)","dark":true,"base00":"000000","base01":"121212","base02":"222222","base03":"333333","base04":"999999","base05":"c1c1c1","base06":"999999","base07":"c1c1c1","base08":"5f8787","base09":"aaaaaa","base0A":"8c7f70","base0B":"9b8d7f","base0C":"aaaaaa","base0D":"888888","base0E":"999999","base0F":"444444","slug":"black-metal--gorgoroth-"},{"name":"Black Metal (Immortal)","author":"metalelf0 (https://github.com/metalelf0)","dark":true,"base00":"000000","base01":"121212","base02":"222222","base03":"333333","base04":"999999","base05":"c1c1c1","base06":"999999","base07":"c1c1c1","base08":"5f8787","base09":"aaaaaa","base0A":"556677","base0B":"7799bb","base0C":"aaaaaa","base0D":"888888","base0E":"999999","base0F":"444444","slug":"black-metal--immortal-"},{"name":"Black Metal (Khold)","author":"metalelf0 (https://github.com/metalelf0)","dark":true,"base00":"000000","base01":"121212","base02":"222222","base03":"333333","base04":"999999","base05":"c1c1c1","base06":"999999","base07":"c1c1c1","base08":"5f8787","base09":"aaaaaa","base0A":"974b46","base0B":"eceee3","base0C":"aaaaaa","base0D":"888888","base0E":"999999","base0F":"444444","slug":"black-metal--khold-"},{"name":"Black Metal (Marduk)","author":"metalelf0 (https://github.com/metalelf0)","dark":true,"base00":"000000","base01":"121212","base02":"222222","base03":"333333","base04":"999999","base05":"c1c1c1","base06":"999999","base07":"c1c1c1","base08":"5f8787","base09":"aaaaaa","base0A":"626b67","base0B":"a5aaa7","base0C":"aaaaaa","base0D":"888888","base0E":"999999","base0F":"444444","slug":"black-metal--marduk-"},{"name":"Black Metal (Mayhem)","author":"metalelf0 (https://github.com/metalelf0)","dark":true,"base00":"000000","base01":"121212","base02":"222222","base03":"333333","base04":"999999","base05":"c1c1c1","base06":"999999","base07":"c1c1c1","base08":"5f8787","base09":"aaaaaa","base0A":"eecc6c","base0B":"f3ecd4","base0C":"aaaaaa","base0D":"888888","base0E":"999999","base0F":"444444","slug":"black-metal--mayhem-"},{"name":"Black Metal (Nile)","author":"metalelf0 (https://github.com/metalelf0)","dark":true,"base00":"000000","base01":"121212","base02":"222222","base03":"333333","base04":"999999","base05":"c1c1c1","base06":"999999","base07":"c1c1c1","base08":"5f8787","base09":"aaaaaa","base0A":"777755","base0B":"aa9988","base0C":"aaaaaa","base0D":"888888","base0E":"999999","base0F":"444444","slug":"black-metal--nile-"},{"name":"Black Metal (Venom)","author":"metalelf0 (https://github.com/metalelf0)","dark":true,"base00":"000000","base01":"121212","base02":"222222","base03":"333333","base04":"999999","base05":"c1c1c1","base06":"999999","base07":"c1c1c1","base08":"5f8787","base09":"aaaaaa","base0A":"79241f","base0B":"f8f7f2","base0C":"aaaaaa","base0D":"888888","base0E":"999999","base0F":"444444","slug":"black-metal--venom-"},{"name":"Brogrammer","author":"Vik Ramanujam (http://github.com/piggyslasher)","dark":true,"base00":"1f1f1f","base01":"f81118","base02":"2dc55e","base03":"ecba0f","base04":"2a84d2","base05":"4e5ab7","base06":"1081d6","base07":"d6dbe5","base08":"d6dbe5","base09":"de352e","base0A":"1dd361","base0B":"f3bd09","base0C":"1081d6","base0D":"5350b9","base0E":"0f7ddb","base0F":"ffffff","slug":"brogrammer"},{"name":"Brush Trees Dark","author":"Abraham White <abelincoln.white@gmail.com>","dark":true,"base00":"485867","base01":"5a6d7a","base02":"6d828e","base03":"8299a1","base04":"98afb5","base05":"b0c5c8","base06":"c9dbdc","base07":"e3efef","base08":"b38686","base09":"d8bba2","base0A":"aab386","base0B":"87b386","base0C":"86b3b3","base0D":"868cb3","base0E":"b386b2","base0F":"b39f9f","slug":"brush-trees-dark"},{"name":"Catppuccin Frappe","author":"https://github.com/catppuccin/catppuccin","dark":true,"slug":"catppuccin-frappe","base00":"303446","base01":"292c3c","base02":"414559","base03":"51576d","base04":"626880","base05":"c6d0f5","base06":"f2d5cf","base07":"babbf1","base08":"e78284","base09":"ef9f76","base0A":"e5c890","base0B":"a6d189","base0C":"81c8be","base0D":"8caaee","base0E":"ca9ee6","base0F":"eebebe"},{"name":"Catppuccin Macchiato","author":"https://github.com/catppuccin/catppuccin","dark":true,"slug":"catppuccin-macchiato","base00":"24273a","base01":"1e2030","base02":"363a4f","base03":"494d64","base04":"5b6078","base05":"cad3f5","base06":"f4dbd6","base07":"b7bdf8","base08":"ed8796","base09":"f5a97f","base0A":"eed49f","base0B":"a6da95","base0C":"8bd5ca","base0D":"8aadf4","base0E":"c6a0f6","base0F":"f0c6c6"},{"name":"Catppuccin Mocha","author":"https://github.com/catppuccin/catppuccin","dark":true,"slug":"catppuccin-mocha","base00":"1e1e2e","base01":"181825","base02":"313244","base03":"45475a","base04":"585b70","base05":"cdd6f4","base06":"f5e0dc","base07":"b4befe","base08":"f38ba8","base09":"fab387","base0A":"f9e2af","base0B":"a6e3a1","base0C":"94e2d5","base0D":"89b4fa","base0E":"cba4f7","base0F":"f2cdcd"},{"name":"Circus","author":"Stephan Boyer (https://github.com/stepchowfun) and Esther Wang (https://github.com/ewang12)","dark":true,"base00":"191919","base01":"202020","base02":"303030","base03":"5f5a60","base04":"505050","base05":"a7a7a7","base06":"808080","base07":"ffffff","base08":"dc657d","base09":"4bb1a7","base0A":"c3ba63","base0B":"84b97c","base0C":"4bb1a7","base0D":"639ee4","base0E":"b888e2","base0F":"b888e2","slug":"circus"},{"name":"Classic Dark","author":"Jason Heeris (http://heeris.id.au)","dark":true,"base00":"151515","base01":"202020","base02":"303030","base03":"505050","base04":"b0b0b0","base05":"d0d0d0","base06":"e0e0e0","base07":"f5f5f5","base08":"ac4142","base09":"d28445","base0A":"f4bf75","base0B":"90a959","base0C":"75b5aa","base0D":"6a9fb5","base0E":"aa759f","base0F":"8f5536","slug":"classic-dark"},{"name":"Codeschool","author":"blockloop","dark":true,"base00":"232c31","base01":"1c3657","base02":"2a343a","base03":"3f4944","base04":"84898c","base05":"9ea7a6","base06":"a7cfa3","base07":"b5d8f6","base08":"2a5491","base09":"43820d","base0A":"a03b1e","base0B":"237986","base0C":"b02f30","base0D":"484d79","base0E":"c59820","base0F":"c98344","slug":"codeschool"},{"name":"Colors","author":"mrmrs (http://clrs.cc)","dark":true,"base00":"111111\" # black","base01":"333333","base02":"555555","base03":"777777","base04":"999999","base05":"bbbbbb","base06":"dddddd","base07":"ffffff\" # white","base08":"ff4136\" # red","base09":"ff851b\" # orange","base0A":"ffdc00\" # yellow","base0B":"2ecc40\" # green","base0C":"7fdbff\" # aqua","base0D":"0074d9\" # blue","base0E":"b10dc9\" # purple","base0F":"85144b\" # maroon","slug":"colors"},{"name":"Darcula","author":"jetbrains","dark":true,"base00":"2b2b2b\" # background","base01":"323232\" # line cursor","base02":"323232\" # statusline","base03":"606366\" # line numbers","base04":"a4a3a3\" # selected line number","base05":"a9b7c6\" # foreground","base06":"ffc66d\" # function bright yellow","base07":"ffffff","base08":"4eade5\" # cyan","base09":"689757\" # blue","base0A":"bbb529\" # yellow","base0B":"6a8759\" # string green","base0C":"629755\" # comment green","base0D":"9876aa\" # purple","base0E":"cc7832\" # orange","base0F":"808080\" # gray","slug":"darcula"},{"name":"Dark Violet","author":"ruler501 (https://github.com/ruler501/base16-darkviolet)","dark":true,"base00":"000000\" #000000 ----","base01":"231a40\" #231a40 ---","base02":"432d59\" #432d59 --","base03":"593380\" #593380 -","base04":"00ff00\" #7b43bf +","base05":"b08ae6\" #b08ae6 ++","base06":"9045e6\" #9045e6 +++","base07":"a366ff\" #a366ff ++++","base08":"a82ee6\" #a82ee6 red","base09":"bb66cc\" #bb66cc orange","base0A":"f29df2\" #f29df2 yellow","base0B":"4595e6\" #41d9bf green","base0C":"40dfff\" #40dfff aqua/cyan","base0D":"4136d9\" #326ee6 blue","base0E":"7e5ce6\" #7e5ce6 purple","base0F":"a886bf\" #a886bf brown","slug":"dark-violet"},{"name":"darkmoss","author":"Gabriel Avanzi (https://github.com/avanzzzi)","dark":true,"base00":"171e1f","base01":"252c2d","base02":"373c3d","base03":"555e5f","base04":"818f80","base05":"c7c7a5","base06":"e3e3c8","base07":"e1eaef","base08":"ff4658","base09":"e6db74","base0A":"fdb11f","base0B":"499180","base0C":"66d9ef","base0D":"498091","base0E":"9bc0c8","base0F":"d27b53","slug":"darkmoss"},{"name":"Decaf","author":"Alex Mirrington (https://github.com/alexmirrington)","dark":true,"base00":"2d2d2d","base01":"393939","base02":"515151","base03":"777777","base04":"b4b7b4","base05":"cccccc","base06":"e0e0e0","base07":"ffffff","base08":"ff7f7b","base09":"ffbf70","base0A":"ffd67c","base0B":"beda78","base0C":"bed6ff","base0D":"90bee1","base0E":"efb3f7","base0F":"ff93b3","slug":"decaf"},{"name":"Default Dark","author":"Chris Kempson (http://chriskempson.com)","dark":true,"base00":"181818","base01":"282828","base02":"383838","base03":"585858","base04":"b8b8b8","base05":"d8d8d8","base06":"e8e8e8","base07":"f8f8f8","base08":"ab4642","base09":"dc9656","base0A":"f7ca88","base0B":"a1b56c","base0C":"86c1b9","base0D":"7cafc2","base0E":"ba8baf","base0F":"a16946","slug":"default-dark"},{"name":"Dracula","author":"Mike Barkmin (http://github.com/mikebarkmin) based on Dracula Theme (http://github.com/dracula)","dark":true,"base00":"282936\" #background","base01":"3a3c4e","base02":"4d4f68","base03":"626483","base04":"62d6e8","base05":"e9e9f4\" #foreground","base06":"f1f2f8","base07":"f7f7fb","base08":"ea51b2","base09":"b45bcf","base0A":"00f769","base0B":"ebff87","base0C":"a1efe4","base0D":"62d6e8","base0E":"b45bcf","base0F":"00f769","slug":"dracula"},{"name":"Edge Dark","author":"cjayross (https://github.com/cjayross)","dark":true,"base00":"262729","base01":"88909f","base02":"b7bec9","base03":"3e4249","base04":"73b3e7","base05":"b7bec9","base06":"d390e7","base07":"3e4249","base08":"e77171","base09":"e77171","base0A":"dbb774","base0B":"a1bf78","base0C":"5ebaa5","base0D":"73b3e7","base0E":"d390e7","base0F":"5ebaa5","slug":"edge-dark"},{"name":"Eighties","author":"Chris Kempson (http://chriskempson.com)","dark":true,"base00":"2d2d2d","base01":"393939","base02":"515151","base03":"747369","base04":"a09f93","base05":"d3d0c8","base06":"e8e6df","base07":"f2f0ec","base08":"f2777a","base09":"f99157","base0A":"ffcc66","base0B":"99cc99","base0C":"66cccc","base0D":"6699cc","base0E":"cc99cc","base0F":"d27b53","slug":"eighties"},{"name":"Espresso","author":"Unknown. Maintained by Alex Mirrington (https://github.com/alexmirrington)","dark":true,"base00":"2d2d2d","base01":"393939","base02":"515151","base03":"777777","base04":"b4b7b4","base05":"cccccc","base06":"e0e0e0","base07":"ffffff","base08":"d25252","base09":"f9a959","base0A":"ffc66d","base0B":"a5c261","base0C":"bed6ff","base0D":"6c99bb","base0E":"d197d9","base0F":"f97394","slug":"espresso"},{"name":"Eva","author":"kjakapat (https://github.com/kjakapat)","dark":true,"base00":"2a3b4d\"  # default background","base01":"3d566f","base02":"4b6988","base03":"55799c\"  # commments","base04":"7e90a3","base05":"9fa2a6\"  # foreground","base06":"d6d7d9","base07":"ffffff","base08":"c4676c\"  # red","base09":"ff9966\"  # orange","base0A":"ffff66\"  # yellow","base0B":"66ff66\"  # green","base0C":"4b8f77\"  # cyan","base0D":"15f4ee\"  # blue","base0E":"9c6cd3\"  # purple","base0F":"bb64a9\"  # magenta","slug":"eva"},{"name":"Eva Darken","author":"kjakapat (https://github.com/kjakapat)","dark":true,"base00":"193145\"  # default background","base01":"2b4458","base02":"43596c","base03":"5e707f\"  # commments","base04":"7f8992","base05":"a6a6a6\"  # foreground","base06":"d2d2d2","base07":"ffffff","base08":"df676a\"  # red","base09":"ff9966\"  # orange","base0A":"ffff66\"  # yellow","base0B":"66ff66\"  # green","base0C":"379d80\"  # cyan","base0D":"16d2ce\"  # blue","base0E":"a277e3\"  # purple","base0F":"dd5bb9\"  # magenta","slug":"eva-darken"},{"name":"Eva Dim","author":"kjakapat (https://github.com/kjakapat)","dark":true,"base00":"2a3b4d\"  # default background","base01":"3d566f","base02":"4b6988","base03":"55799c\"  # commments","base04":"7e90a3","base05":"9fa2a6\"  # foreground","base06":"d6d7d9","base07":"ffffff","base08":"c4676c\"  # red","base09":"ff9966\"  # orange","base0A":"cfd05d\"  # yellow, contrast ratio reduced to 7.0","base0B":"5de561\"  # green, contrast ratio reduced to 7.0","base0C":"4b8f77\"  # cyan","base0D":"1ae1dc\"  # blue, contrast ratio reduced to 7.0","base0E":"9c6cd3\"  # purple","base0F":"bb64a9\"  # magenta","slug":"eva-dim"},{"name":"Framer","author":"Framer (Maintained by Jesse Hoyos)","dark":true,"base00":"181818\" # black","base01":"151515\" # ----","base02":"464646\" # ---","base03":"747474\" # --","base04":"b9b9b9\" # ++","base05":"d0d0d0\" # +++","base06":"e8e8e8\" # ++++","base07":"eeeeee\" # white","base08":"fd886b\" # orange","base09":"fc4769\" # red","base0A":"fecb6e\" # yellow","base0B":"32ccdc\" # green","base0C":"acddfd\" # cyan","base0D":"20bcfc\" # blue","base0E":"ba8cfc\" # purple","base0F":"b15f4a\" # brown","slug":"framer"},{"name":"Gigavolt","author":"Aidan Swope (http://github.com/Whillikers)","dark":true,"base00":"202126","base01":"2d303d","base02":"5a576e","base03":"a1d2e6","base04":"cad3ff","base05":"e9e7e1","base06":"eff0f9","base07":"f2fbff","base08":"ff661a","base09":"19f988","base0A":"ffdc2d","base0B":"f2e6a9","base0C":"fb6acb","base0D":"40bfff","base0E":"ae94f9","base0F":"6187ff","slug":"gigavolt"},{"name":"Gruvbox dark, hard","author":"Dawid Kurek (dawikur@gmail.com), morhetz (https://github.com/morhetz/gruvbox)","dark":true,"base00":"1d2021\" # ----","base01":"3c3836\" # ---","base02":"504945\" # --","base03":"665c54\" # -","base04":"bdae93\" # +","base05":"d5c4a1\" # ++","base06":"ebdbb2\" # +++","base07":"fbf1c7\" # ++++","base08":"fb4934\" # red","base09":"fe8019\" # orange","base0A":"fabd2f\" # yellow","base0B":"b8bb26\" # green","base0C":"8ec07c\" # aqua/cyan","base0D":"83a598\" # blue","base0E":"d3869b\" # purple","base0F":"d65d0e\" # brown","slug":"gruvbox-dark--hard"},{"name":"Gruvbox dark, medium","author":"Dawid Kurek (dawikur@gmail.com), morhetz (https://github.com/morhetz/gruvbox)","dark":true,"base00":"282828\" # ----","base01":"3c3836\" # ---","base02":"504945\" # --","base03":"665c54\" # -","base04":"bdae93\" # +","base05":"d5c4a1\" # ++","base06":"ebdbb2\" # +++","base07":"fbf1c7\" # ++++","base08":"fb4934\" # red","base09":"fe8019\" # orange","base0A":"fabd2f\" # yellow","base0B":"b8bb26\" # green","base0C":"8ec07c\" # aqua/cyan","base0D":"83a598\" # blue","base0E":"d3869b\" # purple","base0F":"d65d0e\" # brown","slug":"gruvbox-dark--medium"},{"name":"Gruvbox dark, pale","author":"Dawid Kurek (dawikur@gmail.com), morhetz (https://github.com/morhetz/gruvbox)","dark":true,"base00":"262626\" # ----","base01":"3a3a3a\" # ---","base02":"4e4e4e\" # --","base03":"8a8a8a\" # -","base04":"949494\" # +","base05":"dab997\" # ++","base06":"d5c4a1\" # +++","base07":"ebdbb2\" # ++++","base08":"d75f5f\" # red","base09":"ff8700\" # orange","base0A":"ffaf00\" # yellow","base0B":"afaf00\" # green","base0C":"85ad85\" # aqua/cyan","base0D":"83adad\" # blue","base0E":"d485ad\" # purple","base0F":"d65d0e\" # brown","slug":"gruvbox-dark--pale"},{"name":"Gruvbox dark, soft","author":"Dawid Kurek (dawikur@gmail.com), morhetz (https://github.com/morhetz/gruvbox)","dark":true,"base00":"32302f\" # ----","base01":"3c3836\" # ---","base02":"504945\" # --","base03":"665c54\" # -","base04":"bdae93\" # +","base05":"d5c4a1\" # ++","base06":"ebdbb2\" # +++","base07":"fbf1c7\" # ++++","base08":"fb4934\" # red","base09":"fe8019\" # orange","base0A":"fabd2f\" # yellow","base0B":"b8bb26\" # green","base0C":"8ec07c\" # aqua/cyan","base0D":"83a598\" # blue","base0E":"d3869b\" # purple","base0F":"d65d0e\" # brown","slug":"gruvbox-dark--soft"},{"name":"Hardcore","author":"Chris Caller","dark":true,"base00":"212121\" # ----","base01":"303030\" # ---","base02":"353535\" # --","base03":"4a4a4a\" # -","base04":"707070\" # +","base05":"cdcdcd\" # ++","base06":"e5e5e5\" # +++","base07":"ffffff\" # ++++","base08":"f92672\" # red","base09":"fd971f\" # orange","base0A":"e6db74\" # yellow","base0B":"a6e22e\" # green","base0C":"708387\" # cyan","base0D":"66d9ef\" # blue","base0E":"9e6ffe\" # purple","base0F":"e8b882\" # brown","slug":"hardcore"},{"name":"Heetch Dark","author":"Geoffrey Teale (tealeg@gmail.com)","dark":true,"base00":"190134","base01":"392551","base02":"5a496e","base03":"7b6d8b","base04":"9c92a8","base05":"bdb6c5","base06":"dedae2","base07":"feffff","base08":"27d9d5","base09":"5ba2b6","base0A":"8f6c97","base0B":"c33678","base0C":"f80059","base0D":"bd0152","base0E":"82034c","base0F":"470546","slug":"heetch-dark"},{"name":"Helios","author":"Alex Meyer (https://github.com/reyemxela)","dark":true,"base00":"1d2021\" # ----","base01":"383c3e\" # ---","base02":"53585b\" # --","base03":"6f7579\" # -","base04":"cdcdcd\" # +","base05":"d5d5d5\" # ++","base06":"dddddd\" # +++","base07":"e5e5e5\" # ++++","base08":"d72638\" # red","base09":"eb8413\" # orange","base0A":"f19d1a\" # yellow","base0B":"88b92d\" # green","base0C":"1ba595\" # aqua/cyan","base0D":"1e8bac\" # blue","base0E":"be4264\" # purple","base0F":"c85e0d\" # brown","slug":"helios"},{"name":"Humanoid dark","author":"Thomas (tasmo) Friese","dark":true,"base00":"232629\" # #232629 ----","base01":"333b3d\" # #333b3d ---","base02":"484e54\" # #484e54 --","base03":"60615d\" # #60615d -","base04":"c0c0bd\" # #c0c0bd +","base05":"f8f8f2\" # #f8f8f2 ++","base06":"fcfcf6\" # #fcfcf6 +++","base07":"fcfcfc\" # #fcfcfc ++++","base08":"f11235\" # #f11235 red","base09":"ff9505\" # #ff9505 orange","base0A":"ffb627\" # #ffb627 yellow","base0B":"02d849\" # #02d849 green","base0C":"0dd9d6\" # #0dd9d6 aqua/cyan","base0D":"00a6fb\" # #00a6fb blue","base0E":"f15ee3\" # #f15ee3 purple","base0F":"b27701\" # #b27701 brown","slug":"humanoid-dark"},{"name":"Icy Dark","author":"icyphox (https://icyphox.ga)","dark":true,"base00":"021012","base01":"031619","base02":"041f23","base03":"052e34","base04":"064048","base05":"095b67","base06":"0c7c8c","base07":"109cb0","base08":"16c1d9","base09":"b3ebf2","base0A":"80deea","base0B":"4dd0e1","base0C":"26c6da","base0D":"00bcd4","base0E":"00acc1","base0F":"0097a7","slug":"icy-dark"},{"name":"Kimber","author":"Mishka Nguyen (https://github.com/akhsiM)","dark":true,"base00":"222222","base01":"313131","base02":"555d55","base03":"644646","base04":"5a5a5a","base05":"dedee7","base06":"c3c3b4","base07":"ffffe6","base08":"c88c8c","base09":"476c88","base0A":"d8b56d","base0B":"99c899","base0C":"78b4b4","base0D":"537c9c","base0E":"86cacd","base0F":"704f4f","slug":"kimber"},{"name":"Materia","author":"Defman21","dark":true,"base00":"263238","base01":"2c393f","base02":"37474f","base03":"707880","base04":"c9ccd3","base05":"cdd3de","base06":"d5dbe5","base07":"ffffff","base08":"ec5f67","base09":"ea9560","base0A":"ffcc00","base0B":"8bd649","base0C":"80cbc4","base0D":"89ddff","base0E":"82aaff","base0F":"ec5f67","slug":"materia"},{"name":"Material","author":"Nate Peterson","dark":true,"base00":"263238","base01":"2e3c43","base02":"314549","base03":"546e7a","base04":"b2ccd6","base05":"eeffff","base06":"eeffff","base07":"ffffff","base08":"f07178","base09":"f78c6c","base0A":"ffcb6b","base0B":"c3e88d","base0C":"89ddff","base0D":"82aaff","base0E":"c792ea","base0F":"ff5370","slug":"material"},{"name":"Material Darker","author":"Nate Peterson","dark":true,"base00":"212121","base01":"303030","base02":"353535","base03":"4a4a4a","base04":"b2ccd6","base05":"eeffff","base06":"eeffff","base07":"ffffff","base08":"f07178","base09":"f78c6c","base0A":"ffcb6b","base0B":"c3e88d","base0C":"89ddff","base0D":"82aaff","base0E":"c792ea","base0F":"ff5370","slug":"material-darker"},{"name":"Material Palenight","author":"Nate Peterson","dark":true,"base00":"292d3e","base01":"444267","base02":"32374d","base03":"676e95","base04":"8796b0","base05":"959dcb","base06":"959dcb","base07":"ffffff","base08":"f07178","base09":"f78c6c","base0A":"ffcb6b","base0B":"c3e88d","base0C":"89ddff","base0D":"82aaff","base0E":"c792ea","base0F":"ff5370","slug":"material-palenight"},{"name":"Material Vivid","author":"joshyrobot","dark":true,"base00":"202124","base01":"27292c","base02":"323639","base03":"44464d","base04":"676c71","base05":"80868b","base06":"9e9e9e","base07":"ffffff","base08":"f44336","base09":"ff9800","base0A":"ffeb3b","base0B":"00e676","base0C":"00bcd4","base0D":"2196f3","base0E":"673ab7","base0F":"8d6e63","slug":"material-vivid"},{"name":"Mellow Purple","author":"gidsi","dark":true,"base00":"1e0528","base01":"1a092d","base02":"331354","base03":"320f55","base04":"873582","base05":"ffeeff","base06":"ffeeff","base07":"f8c0ff","base08":"00d9e9","base09":"aa00a3","base0A":"955ae7","base0B":"05cb0d","base0C":"b900b1","base0D":"550068","base0E":"8991bb","base0F":"4d6fff","slug":"mellow-purple"},{"name":"Mocha","author":"Chris Kempson (http://chriskempson.com)","dark":true,"base00":"3b3228","base01":"534636","base02":"645240","base03":"7e705a","base04":"b8afad","base05":"d0c8c6","base06":"e9e1dd","base07":"f5eeeb","base08":"cb6077","base09":"d28b71","base0A":"f4bc87","base0B":"beb55b","base0C":"7bbda4","base0D":"8ab3b5","base0E":"a89bb9","base0F":"bb9584","slug":"mocha"},{"name":"Nord","author":"arcticicestudio","dark":true,"slug":"nord","base00":"2e3440","base01":"3b4252","base02":"434c5e","base03":"4c566a","base04":"d8dee9","base05":"e5e9f0","base06":"eceff4","base07":"8fbcbb","base08":"bf616a","base09":"d08770","base0A":"ebcb8b","base0B":"a3be8c","base0C":"88c0d0","base0D":"81a1c1","base0E":"b48ead","base0F":"5e81ac"},{"name":"Nova","author":"George Essig (https://github.com/gessig), Trevor D. Miller (https://trevordmiller.com)","dark":true,"base00":"3c4c55","base01":"556873","base02":"6a7d89","base03":"899ba6","base04":"899ba6","base05":"c5d4dd","base06":"899ba6","base07":"556873","base08":"83afe5","base09":"7fc1ca","base0A":"a8ce93","base0B":"7fc1ca","base0C":"f2c38f","base0D":"83afe5","base0E":"9a93e1","base0F":"f2c38f","slug":"nova"},{"name":"Ocean","author":"Chris Kempson (http://chriskempson.com)","dark":true,"base00":"2b303b","base01":"343d46","base02":"4f5b66","base03":"65737e","base04":"a7adba","base05":"c0c5ce","base06":"dfe1e8","base07":"eff1f5","base08":"bf616a","base09":"d08770","base0A":"ebcb8b","base0B":"a3be8c","base0C":"96b5b4","base0D":"8fa1b3","base0E":"b48ead","base0F":"ab7967","slug":"ocean"},{"name":"OneDark","author":"Lalit Magant (http://github.com/tilal6991)","dark":true,"base00":"282c34","base01":"353b45","base02":"3e4451","base03":"545862","base04":"565c64","base05":"abb2bf","base06":"b6bdca","base07":"c8ccd4","base08":"e06c75","base09":"d19a66","base0A":"e5c07b","base0B":"98c379","base0C":"56b6c2","base0D":"61afef","base0E":"c678dd","base0F":"be5046","slug":"onedark"},{"name":"Outrun Dark","author":"Hugo Delahousse (http://github.com/hugodelahousse/)","dark":true,"base00":"00002a","base01":"20204a","base02":"30305a","base03":"50507a","base04":"b0b0da","base05":"d0d0fa","base06":"e0e0ff","base07":"f5f5ff","base08":"ff4242","base09":"fc8d28","base0A":"f3e877","base0B":"59f176","base0C":"0ef0f0","base0D":"66b0ff","base0E":"f10596","base0F":"f003ef","slug":"outrun-dark"},{"name":"PaperColor Dark","author":"Jon Leopard (http://github.com/jonleopard) based on PaperColor Theme (https://github.com/NLKNguyen/papercolor-theme)","dark":true,"base00":"1c1c1c\" # default background","base01":"af005f\" # lighter background (used for status bars, line number and folding marks)","base02":"5faf00\" # selection background","base03":"d7af5f\" # comments, invisibles, line highlighting","base04":"5fafd7\" # dark foreground (used for status bars)","base05":"808080\" # default foreground, caret, delimiters, operators","base06":"d7875f\" # light foreground (not often used)","base07":"d0d0d0\" # light background (not often used)","base08":"585858\" # variables, xml tags, markup link text, markup lists, diff deleted","base09":"5faf5f\" # integers, boolean, constants, xml attributes, markup link url","base0A":"afd700\" # classes, markup bold, search text background","base0B":"af87d7\" # strings, inherited class, markup code, diff inserted","base0C":"ffaf00\" # support, regular expressions, escape characters, markup quotes","base0D":"ff5faf\" # functions, methods, attribute ids, headings","base0E":"00afaf\" # keywords, storage, selector, markup italic, diff changed","base0F":"5f8787\" # deprecated, opening/closing embedded language tags, e.g. <?php ?>","slug":"papercolor-dark"},{"name":"Porple","author":"Niek den Breeje (https://github.com/AuditeMarlow)","dark":true,"base00":"292c36\" # ----","base01":"333344\" # ---","base02":"474160\" # --","base03":"65568a\" # -","base04":"b8b8b8\" # +","base05":"d8d8d8\" # ++","base06":"e8e8e8\" # +++","base07":"f8f8f8\" # ++++","base08":"f84547\" # red","base09":"d28e5d\" # orange","base0A":"efa16b\" # yellow","base0B":"95c76f\" # green","base0C":"64878f\" # cyan","base0D":"8485ce\" # blue","base0E":"b74989\" # purple","base0F":"986841\" # brown","slug":"porple"},{"name":"Rebecca","author":"Victor Borja (http://github.com/vic) based on Rebecca Theme (http://github.com/vic/rebecca-theme)","dark":true,"base00":"292a44\" # default background","base01":"663399\" # lighter background (status bar)","base02":"383a62\" # selection background","base03":"666699\" # comments, invisibles","base04":"a0a0c5\" # dark foreground (status bar)","base05":"f1eff8\" # default foreground","base06":"ccccff\" # light foreground","base07":"53495d\" # light background","base08":"a0a0c5\" # variables","base09":"efe4a1\" # constants","base0A":"ae81ff\" # search text background","base0B":"6dfedf\" # strings","base0C":"8eaee0\" # regex, escaped chars","base0D":"2de0a7\" # functions","base0E":"7aa5ff\" # keywords","base0F":"ff79c6\" # deprecations","slug":"rebecca"},{"name":"Ros\u00e9 Pine","author":"Emilia Dunfelt <edun@dunfelt.se>","dark":true,"base00":"191724","base01":"1f1d2e","base02":"26233a","base03":"6e6a86","base04":"908caa","base05":"e0def4","base06":"e0def4","base07":"524f67","base08":"eb6f92","base09":"f6c177","base0A":"ebbcba","base0B":"31748f","base0C":"9ccfd8","base0D":"c4a7e7","base0E":"f6c177","base0F":"524f67","slug":"ros--pine"},{"name":"Ros\u00e9 Pine","author":"Emilia Dunfelt","dark":true,"slug":"rose-pine","base00":"191724","base01":"1f1d2e","base02":"26233a","base03":"6e6a86","base04":"908caa","base05":"e0def4","base06":"e0def4","base07":"524f67","base08":"eb6f92","base09":"f6c177","base0A":"ebbcba","base0B":"31748f","base0C":"9ccfd8","base0D":"c4a7e7","base0E":"f6c177","base0F":"524f67"},{"name":"Ros\u00e9 Pine Moon","author":"Emilia Dunfelt","dark":true,"slug":"rose-pine-moon","base00":"232136","base01":"2a273f","base02":"393552","base03":"59546d","base04":"817c9c","base05":"e0def4","base06":"e0def4","base07":"56526e","base08":"eb6f92","base09":"f6c177","base0A":"ea9a97","base0B":"3e8fb0","base0C":"9ccfd8","base0D":"c4a7e7","base0E":"f6c177","base0F":"56526e"},{"name":"Sandcastle","author":"George Essig (https://github.com/gessig)","dark":true,"base00":"282c34","base01":"2c323b","base02":"3e4451","base03":"665c54","base04":"928374","base05":"a89984","base06":"d5c4a1","base07":"fdf4c1","base08":"83a598","base09":"a07e3b","base0A":"a07e3b","base0B":"528b8b","base0C":"83a598","base0D":"83a598","base0E":"d75f5f","base0F":"a87322","slug":"sandcastle"},{"name":"Shades of Purple","author":"Iolar Demartini Junior (http://github.com/demartini) based on Shades of Purple Theme (https://github.com/ahmadawais/shades-of-purple-vscode).","dark":true,"base00":"1e1e3f\" # default background","base01":"43d426\" # lighter background (status bar)","base02":"f1d000\" # selection background","base03":"808080\" # comments, invisibles","base04":"6871ff\" # dark foreground (status bar)","base05":"c7c7c7\" # default foreground","base06":"ff77ff\" # light foreground","base07":"ffffff\" # light background","base08":"d90429\" # variables","base09":"f92a1c\" # constants","base0A":"ffe700\" # search text background","base0B":"3ad900\" # strings","base0C":"00c5c7\" # regex, escaped chars","base0D":"6943ff\" # functions","base0E":"ff2c70\" # keywords","base0F":"79e8fb\" # deprecations","slug":"shades-of-purple"},{"name":"Snazzy","author":"Chawye Hsu (https://github.com/chawyehsu) based on Hyper Snazzy Theme (https://github.com/sindresorhus/hyper-snazzy)","dark":true,"base00":"282a36","base01":"34353e","base02":"43454f","base03":"78787e","base04":"a5a5a9","base05":"e2e4e5","base06":"eff0eb","base07":"f1f1f0","base08":"ff5c57","base09":"ff9f43","base0A":"f3f99d","base0B":"5af78e","base0C":"9aedfe","base0D":"57c7ff","base0E":"ff6ac1","base0F":"b2643c","slug":"snazzy"},{"name":"Solar Flare","author":"Chuck Harmston (https://chuck.harmston.ch)","dark":true,"base00":"18262f","base01":"222e38","base02":"586875","base03":"667581","base04":"85939e","base05":"a6afb8","base06":"e8e9ed","base07":"f5f7fa","base08":"ef5253","base09":"e66b2b","base0A":"e4b51c","base0B":"7cc844","base0C":"52cbb0","base0D":"33b5e1","base0E":"a363d5","base0F":"d73c9a","slug":"solar-flare"},{"name":"Solarized Dark","author":"Ethan Schoonover (modified by aramisgithub)","dark":true,"slug":"solarized-dark","base00":"002b36","base01":"073642","base02":"586e75","base03":"657b83","base04":"839496","base05":"93a1a1","base06":"eee8d5","base07":"fdf6e3","base08":"dc322f","base09":"cb4b16","base0A":"b58900","base0B":"859900","base0C":"2aa198","base0D":"268bd2","base0E":"6c71c4","base0F":"d33682"},{"name":"Tango","author":"@Schnouki, based on the Tango Desktop Project","dark":true,"base00":"2e3436","base01":"8ae234","base02":"fce94f","base03":"555753","base04":"729fcf","base05":"d3d7cf","base06":"ad7fa8","base07":"eeeeec","base08":"cc0000","base09":"ef2929","base0A":"c4a000","base0B":"4e9a06","base0C":"06989a","base0D":"3465a4","base0E":"75507b","base0F":"34e2e2","slug":"tango"},{"name":"tender","author":"Jacobo Tabernero (https://github/com/jacoborus/tender.vim)","dark":true,"base00":"282828\"  # color00 black (background)","base01":"383838\"  # color18","base02":"484848\"  # color19","base03":"4c4c4c\"  # color08 bright_black","base04":"b8b8b8\"  # color20","base05":"eeeeee\"  # color07 white (foreground)","base06":"e8e8e8\"  # color21","base07":"feffff\"  # color15 bright_white","base08":"f43753\"  # color01 red","base09":"dc9656\"  # color16","base0A":"ffc24b\"  # color03 yellow","base0B":"c9d05c\"  # color02 green","base0C":"73cef4\"  # color06 cyan","base0D":"b3deef\"  # color04 blue","base0E":"d3b987\"  # color05 magenta","base0F":"a16946\"  # color17","slug":"tender"},{"name":"Twilight","author":"David Hart (https://github.com/hartbit)","dark":true,"base00":"1e1e1e","base01":"323537","base02":"464b50","base03":"5f5a60","base04":"838184","base05":"a7a7a7","base06":"c3c3c3","base07":"ffffff","base08":"cf6a4c","base09":"cda869","base0A":"f9ee98","base0B":"8f9d6a","base0C":"afc4db","base0D":"7587a6","base0E":"9b859d","base0F":"9b703f","slug":"twilight"},{"name":"Vice Dark","author":"Thomas Leon Highbaugh","dark":true,"base00":"181818","base01":"222222","base02":"323232","base03":"3f3f3f","base04":"666666","base05":"818181","base06":"c6c6c6","base07":"e9e9e9","base08":"ff29a8","base09":"85ffe0","base0A":"f0ffaa","base0B":"0badff","base0C":"8265ff","base0D":"00eaff","base0E":"00f6d9","base0F":"ff3d81","slug":"vice-dark"},{"name":"vulcan","author":"Andrey Varfolomeev","dark":true,"base00":"041523","base01":"122339","base02":"003552","base03":"7a5759","base04":"6b6977","base05":"5b778c","base06":"333238","base07":"214d68","base08":"818591","base09":"9198a3","base0A":"adb4b9","base0B":"977d7c","base0C":"977d7c","base0D":"977d7c","base0E":"9198a3","base0F":"977d7c","slug":"vulcan"},{"name":"Woodland","author":"Jay Cornwall (https://jcornwall.com)","dark":true,"base00":"231e18","base01":"302b25","base02":"48413a","base03":"9d8b70","base04":"b4a490","base05":"cabcb1","base06":"d7c8bc","base07":"e4d4c8","base08":"d35c5c","base09":"ca7f32","base0A":"e0ac16","base0B":"b7ba53","base0C":"6eb958","base0D":"88a4d3","base0E":"bb90e2","base0F":"b49368","slug":"woodland"},{"name":"XCode Dusk","author":"Elsa Gonsiorowski (https://github.com/gonsie)","dark":true,"base00":"282b35","base01":"3d4048","base02":"53555d","base03":"686a71","base04":"7e8086","base05":"939599","base06":"a9aaae","base07":"bebfc2","base08":"b21889","base09":"786dc5","base0A":"438288","base0B":"df0002","base0C":"00a0be","base0D":"790ead","base0E":"b21889","base0F":"c77c48","slug":"xcode-dusk"},{"name":"Zenburn","author":"elnawe","dark":true,"base00":"383838","base01":"404040","base02":"606060","base03":"6f6f6f","base04":"808080","base05":"dcdccc","base06":"c0c0c0","base07":"ffffff","base08":"dca3a3","base09":"dfaf8f","base0A":"e0cf9f","base0B":"5f7f5f","base0C":"93e0e3","base0D":"7cb8bb","base0E":"dc8cc3","base0F":"000000","slug":"zenburn"},{"name":"Atelier Cave Light","author":"Bram de Haan (http://atelierbramdehaan.nl)","dark":false,"base00":"efecf4","base01":"e2dfe7","base02":"8b8792","base03":"7e7887","base04":"655f6d","base05":"585260","base06":"26232a","base07":"19171c","base08":"be4678","base09":"aa573c","base0A":"a06e3b","base0B":"2a9292","base0C":"398bc6","base0D":"576ddb","base0E":"955ae7","base0F":"bf40bf","slug":"atelier-cave-light"},{"name":"Atelier Dune Light","author":"Bram de Haan (http://atelierbramdehaan.nl)","dark":false,"base00":"fefbec","base01":"e8e4cf","base02":"a6a28c","base03":"999580","base04":"7d7a68","base05":"6e6b5e","base06":"292824","base07":"20201d","base08":"d73737","base09":"b65611","base0A":"ae9513","base0B":"60ac39","base0C":"1fad83","base0D":"6684e1","base0E":"b854d4","base0F":"d43552","slug":"atelier-dune-light"},{"name":"Atelier Estuary Light","author":"Bram de Haan (http://atelierbramdehaan.nl)","dark":false,"base00":"f4f3ec","base01":"e7e6df","base02":"929181","base03":"878573","base04":"6c6b5a","base05":"5f5e4e","base06":"302f27","base07":"22221b","base08":"ba6236","base09":"ae7313","base0A":"a5980d","base0B":"7d9726","base0C":"5b9d48","base0D":"36a166","base0E":"5f9182","base0F":"9d6c7c","slug":"atelier-estuary-light"},{"name":"Atelier Forest Light","author":"Bram de Haan (http://atelierbramdehaan.nl)","dark":false,"base00":"f1efee","base01":"e6e2e0","base02":"a8a19f","base03":"9c9491","base04":"766e6b","base05":"68615e","base06":"2c2421","base07":"1b1918","base08":"f22c40","base09":"df5320","base0A":"c38418","base0B":"7b9726","base0C":"3d97b8","base0D":"407ee7","base0E":"6666ea","base0F":"c33ff3","slug":"atelier-forest-light"},{"name":"Atelier Heath Light","author":"Bram de Haan (http://atelierbramdehaan.nl)","dark":false,"base00":"f7f3f7","base01":"d8cad8","base02":"ab9bab","base03":"9e8f9e","base04":"776977","base05":"695d69","base06":"292329","base07":"1b181b","base08":"ca402b","base09":"a65926","base0A":"bb8a35","base0B":"918b3b","base0C":"159393","base0D":"516aec","base0E":"7b59c0","base0F":"cc33cc","slug":"atelier-heath-light"},{"name":"Atelier Lakeside Light","author":"Bram de Haan (http://atelierbramdehaan.nl)","dark":false,"base00":"ebf8ff","base01":"c1e4f6","base02":"7ea2b4","base03":"7195a8","base04":"5a7b8c","base05":"516d7b","base06":"1f292e","base07":"161b1d","base08":"d22d72","base09":"935c25","base0A":"8a8a0f","base0B":"568c3b","base0C":"2d8f6f","base0D":"257fad","base0E":"6b6bb8","base0F":"b72dd2","slug":"atelier-lakeside-light"},{"name":"Atelier Plateau Light","author":"Bram de Haan (http://atelierbramdehaan.nl)","dark":false,"base00":"f4ecec","base01":"e7dfdf","base02":"8a8585","base03":"7e7777","base04":"655d5d","base05":"585050","base06":"292424","base07":"1b1818","base08":"ca4949","base09":"b45a3c","base0A":"a06e3b","base0B":"4b8b8b","base0C":"5485b6","base0D":"7272ca","base0E":"8464c4","base0F":"bd5187","slug":"atelier-plateau-light"},{"name":"Atelier Savanna Light","author":"Bram de Haan (http://atelierbramdehaan.nl)","dark":false,"base00":"ecf4ee","base01":"dfe7e2","base02":"87928a","base03":"78877d","base04":"5f6d64","base05":"526057","base06":"232a25","base07":"171c19","base08":"b16139","base09":"9f713c","base0A":"a07e3b","base0B":"489963","base0C":"1c9aa0","base0D":"478c90","base0E":"55859b","base0F":"867469","slug":"atelier-savanna-light"},{"name":"Atelier Seaside Light","author":"Bram de Haan (http://atelierbramdehaan.nl)","dark":false,"base00":"f4fbf4","base01":"cfe8cf","base02":"8ca68c","base03":"809980","base04":"687d68","base05":"5e6e5e","base06":"242924","base07":"131513","base08":"e6193c","base09":"87711d","base0A":"98981b","base0B":"29a329","base0C":"1999b3","base0D":"3d62f5","base0E":"ad2bee","base0F":"e619c3","slug":"atelier-seaside-light"},{"name":"Atelier Sulphurpool Light","author":"Bram de Haan (http://atelierbramdehaan.nl)","dark":false,"base00":"f5f7ff","base01":"dfe2f1","base02":"979db4","base03":"898ea4","base04":"6b7394","base05":"5e6687","base06":"293256","base07":"202746","base08":"c94922","base09":"c76b29","base0A":"c08b30","base0B":"ac9739","base0C":"22a2c9","base0D":"3d8fd1","base0E":"6679cc","base0F":"9c637a","slug":"atelier-sulphurpool-light"},{"name":"Brush Trees","author":"Abraham White <abelincoln.white@gmail.com>","dark":false,"base00":"e3efef","base01":"c9dbdc","base02":"b0c5c8","base03":"98afb5","base04":"8299a1","base05":"6d828e","base06":"5a6d7a","base07":"485867","base08":"b38686","base09":"d8bba2","base0A":"aab386","base0B":"87b386","base0C":"86b3b3","base0D":"868cb3","base0E":"b386b2","base0F":"b39f9f","slug":"brush-trees"},{"name":"Catppuccin Latte","author":"https://github.com/catppuccin/catppuccin","dark":false,"slug":"catppuccin-latte","base00":"eff1f5","base01":"e6e9ef","base02":"ccd0da","base03":"bcc0cc","base04":"acb0be","base05":"4c4f69","base06":"dc8a78","base07":"7287fd","base08":"d20f39","base09":"fe640b","base0A":"df8e1d","base0B":"40a02b","base0C":"179299","base0D":"1e66f5","base0E":"8839ef","base0F":"dd7878"},{"name":"Classic Light","author":"Jason Heeris (http://heeris.id.au)","dark":false,"base00":"f5f5f5","base01":"e0e0e0","base02":"d0d0d0","base03":"b0b0b0","base04":"505050","base05":"303030","base06":"202020","base07":"151515","base08":"ac4142","base09":"d28445","base0A":"f4bf75","base0B":"90a959","base0C":"75b5aa","base0D":"6a9fb5","base0E":"aa759f","base0F":"8f5536","slug":"classic-light"},{"name":"Cupcake","author":"Chris Kempson (http://chriskempson.com)","dark":false,"base00":"fbf1f2","base01":"f2f1f4","base02":"d8d5dd","base03":"bfb9c6","base04":"a59daf","base05":"8b8198","base06":"72677e","base07":"585062","base08":"d57e85","base09":"ebb790","base0A":"dcb16c","base0B":"a3b367","base0C":"69a9a7","base0D":"7297b9","base0E":"bb99b4","base0F":"baa58c","slug":"cupcake"},{"name":"Cupertino","author":"Defman21","dark":false,"base00":"ffffff\" # white","base01":"c0c0c0","base02":"c0c0c0","base03":"808080","base04":"808080","base05":"404040","base06":"404040","base07":"5e5e5e\" # black","base08":"c41a15\" # red","base09":"eb8500\" # orange","base0A":"826b28\" # yellow","base0B":"007400\" # green","base0C":"318495\" # cyan","base0D":"0000ff\" # blue","base0E":"a90d91\" # purple","base0F":"826b28\" # brown","slug":"cupertino"},{"name":"Default Light","author":"Chris Kempson (http://chriskempson.com)","dark":false,"base00":"f8f8f8","base01":"e8e8e8","base02":"d8d8d8","base03":"b8b8b8","base04":"585858","base05":"383838","base06":"282828","base07":"181818","base08":"ab4642","base09":"dc9656","base0A":"f7ca88","base0B":"a1b56c","base0C":"86c1b9","base0D":"7cafc2","base0E":"ba8baf","base0F":"a16946","slug":"default-light"},{"name":"dirtysea","author":"Kahlil (Kal) Hodgson","dark":false,"base00":"e0e0e0\" # (light grey) default background","base01":"d0dad0\" # (light green) lighter background (used for status bars)","base02":"d0d0d0\" # (darker grey) selection background","base03":"707070\" # (dark grey) comments, invisibles, line highlighting","base04":"202020\" # dark foreground (used for status bars)","base05":"000000\" # default foreground, caret, delimiters, operators","base06":"f8f8f8\" # light foreground (not often used)","base07":"c4d9c4\" # (light-green) light background (not often used)","base08":"840000\" # (red) variables, xml tags, markup link text, markup lists, diff deleted","base09":"006565\" # (cyan) integers, boolean, constants, xml attributes, markup link url","base0A":"755b00\" # (brown) classes, markup bold, search text background","base0B":"730073\" # (purple) strings, inherited class, markup code, diff inserted","base0C":"755b00\" # (brown) support, regular expressions, escape characters, markup quotes","base0D":"007300\" # (green) functions, methods, attribute ids, headings","base0E":"000090\" # (blue) keywords, storage, selector, markup italic, diff changed","base0F":"755b00\" # (brown) deprecated, opening/closing embedded language tags, e.g. <?php ?>","slug":"dirtysea"},{"name":"Edge Light","author":"cjayross (https://github.com/cjayross)","dark":false,"base00":"fafafa","base01":"7c9f4b","base02":"d69822","base03":"5e646f","base04":"6587bf","base05":"5e646f","base06":"b870ce","base07":"5e646f","base08":"db7070","base09":"db7070","base0A":"d69822","base0B":"7c9f4b","base0C":"509c93","base0D":"6587bf","base0E":"b870ce","base0F":"509c93","slug":"edge-light"},{"name":"Fruit Soda","author":"jozip","dark":false,"base00":"f1ecf1","base01":"e0dee0","base02":"d8d5d5","base03":"b5b4b6","base04":"979598","base05":"515151","base06":"474545","base07":"2d2c2c","base08":"fe3e31","base09":"fe6d08","base0A":"f7e203","base0B":"47f74c","base0C":"0f9cfd","base0D":"2931df","base0E":"611fce","base0F":"b16f40","slug":"fruit-soda"},{"name":"Github","author":"Defman21","dark":false,"base00":"ffffff","base01":"f5f5f5","base02":"c8c8fa","base03":"969896","base04":"e8e8e8","base05":"333333","base06":"ffffff","base07":"ffffff","base08":"ed6a43","base09":"0086b3","base0A":"795da3","base0B":"183691","base0C":"183691","base0D":"795da3","base0E":"a71d5d","base0F":"333333","slug":"github"},{"name":"Gruvbox light, hard","author":"Dawid Kurek (dawikur@gmail.com), morhetz (https://github.com/morhetz/gruvbox)","dark":false,"base00":"f9f5d7\" # ----","base01":"ebdbb2\" # ---","base02":"d5c4a1\" # --","base03":"bdae93\" # -","base04":"665c54\" # +","base05":"504945\" # ++","base06":"3c3836\" # +++","base07":"282828\" # ++++","base08":"9d0006\" # red","base09":"af3a03\" # orange","base0A":"b57614\" # yellow","base0B":"79740e\" # green","base0C":"427b58\" # aqua/cyan","base0D":"076678\" # blue","base0E":"8f3f71\" # purple","base0F":"d65d0e\" # brown","slug":"gruvbox-light--hard"},{"name":"Gruvbox light, medium","author":"Dawid Kurek (dawikur@gmail.com), morhetz (https://github.com/morhetz/gruvbox)","dark":false,"base00":"fbf1c7\" # ----","base01":"ebdbb2\" # ---","base02":"d5c4a1\" # --","base03":"bdae93\" # -","base04":"665c54\" # +","base05":"504945\" # ++","base06":"3c3836\" # +++","base07":"282828\" # ++++","base08":"9d0006\" # red","base09":"af3a03\" # orange","base0A":"b57614\" # yellow","base0B":"79740e\" # green","base0C":"427b58\" # aqua/cyan","base0D":"076678\" # blue","base0E":"8f3f71\" # purple","base0F":"d65d0e\" # brown","slug":"gruvbox-light--medium"},{"name":"Gruvbox light, soft","author":"Dawid Kurek (dawikur@gmail.com), morhetz (https://github.com/morhetz/gruvbox)","dark":false,"base00":"f2e5bc\" # ----","base01":"ebdbb2\" # ---","base02":"d5c4a1\" # --","base03":"bdae93\" # -","base04":"665c54\" # +","base05":"504945\" # ++","base06":"3c3836\" # +++","base07":"282828\" # ++++","base08":"9d0006\" # red","base09":"af3a03\" # orange","base0A":"b57614\" # yellow","base0B":"79740e\" # green","base0C":"427b58\" # aqua/cyan","base0D":"076678\" # blue","base0E":"8f3f71\" # purple","base0F":"d65d0e\" # brown","slug":"gruvbox-light--soft"},{"name":"Heetch Light","author":"Geoffrey Teale (tealeg@gmail.com)","dark":false,"base00":"feffff","base01":"392551","base02":"7b6d8b","base03":"9c92a8","base04":"ddd6e5","base05":"5a496e","base06":"470546","base07":"190134","base08":"27d9d5","base09":"bdb6c5","base0A":"5ba2b6","base0B":"f80059","base0C":"c33678","base0D":"47f9f5","base0E":"bd0152","base0F":"dedae2","slug":"heetch-light"},{"name":"Humanoid light","author":"Thomas (tasmo) Friese","dark":false,"base00":"f8f8f2\" # #f8f8f2 ----","base01":"efefe9\" # #efefe9 ---","base02":"deded8\" # #deded8 --","base03":"c0c0bd\" # #c0c0bd -","base04":"60615d\" # #60615d +","base05":"232629\" # #232629 ++","base06":"2f3337\" # #2f3337 +++","base07":"070708\" # #070708 ++++","base08":"b0151a\" # #b0151a red","base09":"ff3d00\" # #ff3d00 orange","base0A":"ffb627\" # #ffb627 yellow","base0B":"388e3c\" # #388e3c green","base0C":"008e8e\" # #008e8e aqua/cyan","base0D":"0082c9\" # #0082c9 blue","base0E":"700f98\" # #700f98 purple","base0F":"b27701\" # #b27701 brown","slug":"humanoid-light"},{"name":"Material Lighter","author":"Nate Peterson","dark":false,"base00":"fafafa","base01":"e7eaec","base02":"cceae7","base03":"ccd7da","base04":"8796b0","base05":"80cbc4","base06":"80cbc4","base07":"ffffff","base08":"ff5370","base09":"f76d47","base0A":"ffb62c","base0B":"91b859","base0C":"39adb5","base0D":"6182b8","base0E":"7c4dff","base0F":"e53935","slug":"material-lighter"},{"name":"Mexico Light","author":"Sheldon Johnson","dark":false,"base00":"f8f8f8","base01":"e8e8e8","base02":"d8d8d8","base03":"b8b8b8","base04":"585858","base05":"383838","base06":"282828","base07":"181818","base08":"ab4642","base09":"dc9656","base0A":"f79a0e","base0B":"538947","base0C":"4b8093","base0D":"7cafc2","base0E":"96609e","base0F":"a16946","slug":"mexico-light"},{"name":"One Light","author":"Daniel Pfeifer (http://github.com/purpleKarrot)","dark":false,"base00":"fafafa","base01":"f0f0f1","base02":"e5e5e6","base03":"a0a1a7","base04":"696c77","base05":"383a42","base06":"202227","base07":"090a0b","base08":"ca1243","base09":"d75f00","base0A":"c18401","base0B":"50a14f","base0C":"0184bc","base0D":"4078f2","base0E":"a626a4","base0F":"986801","slug":"one-light"},{"name":"PaperColor Light","author":"Jon Leopard (http://github.com/jonleopard) based on PaperColor Theme (https://github.com/NLKNguyen/papercolor-theme)","dark":false,"base00":"eeeeee\" # default background","base01":"af0000\" # lighter background (used for status bars, line number and folding marks)","base02":"008700\" # selection background","base03":"5f8700\" # comments, invisibles, line highlighting","base04":"0087af\" # dark foreground (used for status bars)","base05":"444444\" # default foreground, caret, delimiters, operators","base06":"005f87\" # light foreground (not often used)","base07":"878787\" # light background (not often used)","base08":"bcbcbc\" # variables, xml tags, markup link text, markup lists, diff deleted","base09":"d70000\" # integers, boolean, constants, xml attributes, markup link url","base0A":"d70087\" # classes, markup bold, search text background","base0B":"8700af\" # strings, inherited class, markup code, diff inserted","base0C":"d75f00\" # support, regular expressions, escape characters, markup quotes","base0D":"d75f00\" # functions, methods, attribute ids, headings","base0E":"005faf\" # keywords, storage, selector, markup italic, diff changed","base0F":"005f87\" # deprecated, opening/closing embedded language tags, e.g. <?php ?>","slug":"papercolor-light"},{"name":"Ros\u00e9 Pine Dawn","author":"Emilia Dunfelt","dark":false,"slug":"rose-pine-dawn","base00":"faf4ed","base01":"fffaf3","base02":"f2e9e1","base03":"9893a5","base04":"797593","base05":"575279","base06":"575279","base07":"cecacd","base08":"b4637a","base09":"ea9d34","base0A":"d7827e","base0B":"286983","base0C":"56949f","base0D":"907aa9","base0E":"ea9d34","base0F":"cecacd"},{"name":"Sagelight","author":"Carter Veldhuizen","dark":false,"base00":"f8f8f8","base01":"e8e8e8","base02":"d8d8d8","base03":"b8b8b8","base04":"585858","base05":"383838","base06":"282828","base07":"181818","base08":"fa8480","base09":"ffaa61","base0A":"ffdc61","base0B":"a0d2c8","base0C":"a2d6f5","base0D":"a0a7d2","base0E":"c8a0d2","base0F":"d2b2a0","slug":"sagelight"},{"name":"Solarized Light","author":"Ethan Schoonover (modified by aramisgithub)","dark":false,"slug":"solarized-light","base00":"fdf6e3","base01":"eee8d5","base02":"93a1a1","base03":"839496","base04":"657b83","base05":"586e75","base06":"073642","base07":"002b36","base08":"dc322f","base09":"cb4b16","base0A":"b58900","base0B":"859900","base0C":"2aa198","base0D":"268bd2","base0E":"6c71c4","base0F":"d33682"}];
+const themeMap = {};
+THEMES.forEach(t => themeMap[t.slug] = t);
+const slots = ['base00','base01','base02','base03','base04','base05','base06','base07',
+               'base08','base09','base0A','base0B','base0C','base0D','base0E','base0F'];
+
+function applyTheme(slug) {
+  const t = themeMap[slug];
+  if (!t) return;
+  const root = document.documentElement;
+  slots.forEach(s => {
+    const h = t[s];
+    root.style.setProperty('--'+s, `rgb(${parseInt(h.slice(0,2),16)},${parseInt(h.slice(2,4),16)},${parseInt(h.slice(4,6),16)})`);
+  });
+  // Update sidebar selection
+  document.querySelectorAll('.ti').forEach(el => el.classList.toggle('selected', el.dataset.slug === slug));
+  const sel = document.querySelector('.ti.selected');
+  if (sel) sel.scrollIntoView({block:'nearest'});
+  // Update name displays
+  const name = t.name;
+  document.getElementById('current-theme-name').textContent = name.toLowerCase();
+  document.getElementById('sb-theme').textContent = slug;
+}
+
+document.getElementById('theme-list').addEventListener('click', e => {
+  const item = e.target.closest('.ti');
+  if (!item) return;
+  applyTheme(item.dataset.slug);
+});
+
+function applyFilter() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const filter = document.querySelector('.fb.active').dataset.filter;
+  let visible = 0;
+  document.querySelectorAll('.ti').forEach(el => {
+    const nm = el.querySelector('.tn').textContent.toLowerCase().includes(q);
+    const df = filter === 'all' ||
+      (filter === 'dark'  && el.classList.contains('dark')) ||
+      (filter === 'light' && el.classList.contains('light'));
+    const show = nm && df;
+    el.classList.toggle('hidden', !show);
+    if (show) visible++;
+  });
+  document.getElementById('visible-count').textContent = visible;
+}
+
+document.getElementById('search').addEventListener('input', applyFilter);
+document.querySelectorAll('.fb').forEach(btn => {
+  btn.addEventListener('click', function() {
+    document.querySelectorAll('.fb').forEach(b => b.classList.remove('active'));
+    this.classList.add('active');
+    applyFilter();
+  });
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+  const sel = document.querySelector('.ti.selected');
+  if (sel) setTimeout(() => sel.scrollIntoView({block:'center'}), 80);
+});
+</script>
+</body>
+</html>

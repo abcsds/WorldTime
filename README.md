@@ -89,6 +89,7 @@ You may also set `home_code` in the top-level config to customize the home colum
 ## CLI Options
 
 ```
+wt --date 2026-01-01                  # start on a specific date
 wt --add Europe/London,Asia/Tokyo     # append timezones
 wt --locations UTC,America/New_York   # replace location list entirely
 wt --version
