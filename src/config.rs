@@ -16,6 +16,12 @@ pub struct Location {
     pub code: Option<String>,
 }
 
+impl Location {
+    pub fn new(name: impl Into<String>, timezone: impl Into<String>) -> Self {
+        Self { name: name.into(), timezone: timezone.into(), code: None }
+    }
+}
+
 impl Config {
     pub fn ensure_default(path: &std::path::Path) -> anyhow::Result<()> {
         if path.exists() {
@@ -33,6 +39,8 @@ impl Config {
 [[locations]]
 name = "Seoul"
 timezone = "Asia/Seoul"
+# Optional: 2-char code for transposed view column header (e.g. "SE").
+# code = "SE"
 
 [[locations]]
 name = "Mexico City"

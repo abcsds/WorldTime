@@ -100,8 +100,8 @@ mod tests {
             "America/Chicago",
             "Local (CST)",
             vec![
-                Location { name: "Seoul".into(), timezone: "Asia/Seoul".into(), code: None },
-                Location { name: "Mexico City".into(), timezone: "America/Mexico_City".into(), code: None },
+                Location::new("Seoul", "Asia/Seoul"),
+                Location::new("Mexico City", "America/Mexico_City"),
             ],
             chrono::NaiveDate::from_ymd_opt(2026, 3, 13).unwrap(),
         )
