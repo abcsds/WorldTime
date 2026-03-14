@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct Config {
     pub home_timezone: Option<String>,
+    pub home_name: Option<String>,
     #[serde(default)]
     pub locations: Vec<Location>,
 }
