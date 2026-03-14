@@ -45,24 +45,6 @@ pub fn home_to_utc(display_date: NaiveDate, h: u32, home_tz: Tz) -> DateTime<Utc
     local_dt.with_timezone(&Utc)
 }
 
-/// Returns 24 HourCell values for the given date in the given timezone.
-#[allow(dead_code)]
-pub fn hour_cells(date: NaiveDate, tz: &Tz) -> Vec<HourCell> {
-    (0u32..24)
-        .map(|h| {
-            let dt = tz
-                .with_ymd_and_hms(date.year(), date.month(), date.day(), h, 0, 0)
-                .single()
-                .expect("valid datetime");
-            let local_date = dt.date_naive();
-            HourCell {
-                local_hour: dt.hour(),
-                is_weekend: is_weekend(local_date),
-            }
-        })
-        .collect()
-}
-
 /// Returns 24 HourCell values for loc_tz, where each cell corresponds to the
 /// UTC instant when it is h:00 in home_tz on display_date.
 /// This replaces the old `hour_cells()` function entirely.
@@ -133,15 +115,6 @@ mod tests {
     #[test]
     fn test_parse_invalid_zone() {
         assert!(parse_tz("Not/AZone").is_err());
-    }
-
-    #[test]
-    fn test_hour_cells_count() {
-        let tz = parse_tz("America/Chicago").unwrap();
-        let date = chrono::NaiveDate::from_ymd_opt(2026, 3, 13).unwrap();
-        let cells = hour_cells(date, &tz);
-        assert_eq!(cells.len(), 24);
-        assert_eq!(cells[0].local_hour, 0);
     }
 
     #[test]
