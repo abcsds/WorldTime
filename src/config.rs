@@ -29,7 +29,9 @@ impl Config {
         if path.exists() {
             return Ok(());
         }
-        std::fs::create_dir_all(path.parent().unwrap())?;
+        std::fs::create_dir_all(
+            path.parent().ok_or_else(|| anyhow::anyhow!("config path has no parent directory"))?
+        )?;
         let default_content = r#"# worldtime configuration
 # Optional: display name for the home (local) timezone row.
 # If absent, the IANA timezone string is used.
