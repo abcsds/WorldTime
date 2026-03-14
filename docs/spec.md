@@ -1,6 +1,6 @@
 # wt — World Time · Specification
 
-> **Version:** 0.2 · **Updated:** 2026-03-14
+> **Version:** 0.4 · **Updated:** 2026-03-14
 > **Binary:** `wt` · **Repo:** `github:abcsds/worldtime`
 > **Run anywhere:** `nix run github:abcsds/worldtime --`
 
@@ -51,7 +51,7 @@ Target users: remote teams, travelers, open-source contributors, anyone who rout
 ### R-01 · `✅` · Column semantics
 
 The table always has **24 columns**, one per hour (0–23), anchored to the **home timezone**
-(the machine's detected local timezone, always row 0).
+(the machine's detected local timezone, always column 0).
 
 **Column `h` represents the moment in time when it is `h:00` in the home timezone on
 `display_date`.**
@@ -88,7 +88,7 @@ When `display_date == today`, the column where `home_hour == Local::now().hour()
 highlighted across **all** rows (inverted/bold modifier on top of period background).
 When navigating away from today, no column is highlighted.
 
-### R-04 · `👁` · DST safety
+### R-04 · `✅` · DST safety
 
 `hour_cells` must never panic. Use `.earliest()` / `.latest()` fallbacks for all chrono
 `MappedLocalTime` results. See R-02.
@@ -278,10 +278,11 @@ Same parsing/validation as `--add`. Overrides config and defaults.
 ### R-19 · `✅` · Interactive keys
 
 ```
-KEYS (interactive):
-  ← / →          Full view: previous/next day
-                 Compact view: previous/next hour (wraps into prev/next day)
-  t               Jump to today (full view) or current hour today (compact view)
+KEYS:
+  ← / →          Scroll location columns left/right
+  [ / ]          Previous / next day
+  ↑ / ↓          Move focused hour row
+  t               Jump to today / current hour
   q / Ctrl+C     Quit
   ? / h           Show help overlay
 ```
@@ -312,90 +313,126 @@ Conflicting cells: `⚠` label, period background color retained, `base08` (red)
 
 ## 9. Calendar Footer  `✅`
 
-### R-23 · `✅` · Date navigation footer (full view)
+### R-23 · `✅` · Date navigation footer
 
 Displayed at bottom (height 3, bordered). Shows 5 consecutive dates centered on `display_date`:
 
 ```
-◀  Mon 09   Tue 10   [Sat 14 ★]   Sun 15   Mon 16  ▶    q:quit  t:today  ?:help
+◀  Mon 09   Tue 10   [Sat 14 ★]   Sun 15   Mon 16  ▶    []:day  ↑↓:row  ←→:col  t:today  q:quit  ?:help
 ```
 
 - Current `display_date`: `REVERSED + BOLD`.
 - Today: marked with `★`.
-- `◀` / `▶`: visual affordances for ← / → keys.
-
-### R-24 · `❌ Compact view is broken` · Hour navigation footer (compact view)
-
-In compact view (§10.2), the footer shows 5 hours centered on the focused hour:
-
-```
-◀  12:00   13:00   [14:00]   15:00   16:00  ▶    q:quit  t:now  ?:help
-```
-
-- Current focused hour: `REVERSED + BOLD`.
-- Current actual hour (if on today): marked with `★`.
-- `t`: jump to today's current hour.
+- `◀` / `▶`: visual affordances for `[` / `]` keys.
 
 ---
 
-## 10. UI Layout
+## 10. UI Layout  `✅`
 
-### R-25 · `✅` · Full View (terminal wide enough for all 24 hour columns)
+### R-25 · `✅` · Default View (transposed layout)
 
-Minimum width required: 20 (location) + 5 (Δ) + 10 (now) + 3 (separators) + 24×3 (hours) ≈ 110 chars.
-If terminal width ≥ this threshold, render the full view.
+Locations are **columns**; hours are **rows**. The view shows all 24 hour-rows for the current
+`display_date`, with locations spread across the top as column headers.
 
 ```
 ┌── title bar (height 1) ─────────────────────────────────────────────────────────────────┐
 │  wt — World Time                                            Sat 2026-03-14              │
-├── timezone table (fills remaining height) ──────────────────────────────────────────────┤
-│  Location            │  Δ   │ Now          │ 00 01 02 03 04 05 06 07 08 09 10 … 23      │
-│ ─────────────────────────────────────────────────────────────────────────────────────   │
-│  Local (CST) 🏠      │ ±0h  │ 14:32 CST    │ ░  ░  ░  ░  ░  🌅 ☀  ☀  ☀ [☀] ☀  … ░    │
-│  Seoul               │+15h  │ 05:32 KST ↑  │ ☀  ☀  ☀  ░  ░  ░  ░  ░  ░  ░  ░  … ☀    │
-│  Mexico City         │ ±0h  │ 14:32 CST    │ ░  ░  ░  ░  ░  🌅 ☀  ☀  ☀ [☀] ☀  … ░    │
-│  Vienna              │ +7h  │ 21:32 CET    │ ░  ░  ░  ░  ░  ░  🌅 ☀  ☀  ☀  ☀  … 🌆    │
+├── transposed table (fills remaining height, scrollable) ───────────────────────────────┤
+│  Hr │ 🏠 HO       │ SE          │ MX          │ VI         │  …                        │
+│     │ ±0h  14:32  │ +15h 05:32↑ │  ±0h 14:32  │ +7h 21:32  │                          │
+│ ────┼─────────────┼─────────────┼─────────────┼────────────┤                          │
+│  00 │     00      │     15      │     00      │    07      │                          │
+│  01 │     01      │     16      │     01      │    08      │                          │
+│  …  │     …       │      …      │      …      │     …      │                          │
+│ [14]│    [14]     │     [05]    │    [14]     │   [21]     │  ← current-hour row      │
+│  15 │     15      │     06      │     15      │    22      │                          │
+│  …  │     …       │      …      │      …      │     …      │                          │
+│  23 │     23      │     14      │     23      │    06      │                          │
 ├── calendar footer (height 3) ───────────────────────────────────────────────────────────┤
-│  ◀  Wed 11   Thu 12  [Sat 14 ★]  Sun 15   Mon 16  ▶     q:quit  t:today  ?:help        │
+│  ◀  Wed 11   Thu 12  [Sat 14 ★]  Sun 15   Mon 16  ▶   []:day  ↑↓:row  ←→:col  t:today │
 └─────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-Column widths:
-| Column | Width | Notes |
-|--------|-------|-------|
-| Location | 20 | truncated if longer |
-| Δ | 5 | `+NNh` or `±0h` |
-| Now | 12 | `HH:MM TZ ↑↓` |
-| Each hour cell | 3 | zero-padded number or `⚠ ` |
+The table scrolls:
+- **Vertically**: if the terminal height is not tall enough to show all 24 hour-rows, the
+  table scrolls to keep the current-hour row (or focused row) visible. `↑` / `↓` move
+  the focused row; `[` / `]` change the day (see R-39).
+- **Horizontally**: if there are more locations than the terminal width can show, `←` / `→`
+  scroll the location columns. The `Hr` row-header column is always pinned (never scrolls).
 
-### R-26 · `❌: this wasn't implemented. Currently location names , delta, and now time get reduced to two characters, making it impossible to recognize the location` · Compact View (terminal too narrow for all 24 hour columns)
+### R-34 · `✅` · Column header structure (two rows)
 
-When terminal width < full-view threshold, render the compact view.
-`←` / `→` move the focused hour (0–23); wrapping past hour 23 advances `display_date` by 1
-day and resets to hour 0 (and vice versa for hour 0 → previous day hour 23).
+Each location column has a **two-row header**:
 
+- **Row 1 (name):** the location `code` field (2-char) prefixed with `🏠` for the home column.
+  If `code` is absent, use the first two characters of `name` (uppercased). The home column
+  always uses `🏠` + first-two of `home_name` (or `HO` if not set).
+- **Row 2 (subheader):** `<Δ>  <HH:MM><↑↓>` — the offset and current local time for that
+  location, formatted as per R-08 (Δ) and R-07 (date indicator). Width matches column width.
+
+Column widths are uniform: **6 characters** each (enough for `+15h` + space + `HH:MM`
+subheader). The `Hr` column is **4 characters** wide.
+
+### R-35 · `✅` · `code` config field
+
+Each `[[locations]]` entry may include an optional `code` field (string, max 2 chars):
+
+```toml
+[[locations]]
+name = "Seoul"
+timezone = "Asia/Seoul"
+code = "SE"
+
+[[locations]]
+name = "Mexico City"
+timezone = "America/Mexico_City"
+code = "MX"
 ```
-┌── title bar (height 1) ─────────────────────────────────────┐
-│  wt — World Time   Sat 2026-03-14   ◀ 14:00 ▶              │
-├── timezone table ───────────────────────────────────────────┤
-│  Location            │  Δ   │  14:00 (☀ Day)               │
-│ ──────────────────────────────────────────────────          │
-│  Local (CST) 🏠      │ ±0h  │  14:00  ☀                    │
-│  Seoul               │+15h  │  05:00  ░  ↑                 │
-│  Mexico City         │ ±0h  │  14:00  ☀                    │
-│  Vienna              │ +7h  │  21:00  🌆                   │
-├── hour navigation footer (height 3) ────────────────────────┤
-│  ◀  12:00   13:00  [14:00 ★]  15:00   16:00  ▶             │
-│     q:quit  t:now  D:full-view  ?:help                      │
-└─────────────────────────────────────────────────────────────┘
-```
 
-Notes:
-- Title bar shows the focused hour as `◀ HH:00 ▶` to indicate arrow-key behavior.
-- The single time column header shows the focused hour and its day period label.
-- `↑` / `↓` in a cell means the local date is ahead / behind the focused column's home date.
-- `D` key: switch to date-navigation mode (if terminal is now wide enough, switch to full view).
-- `★` on the focused hour cell in the footer marks the current actual hour (when on today).
+If `code` is absent, the display falls back to the first two characters of `name` (uppercased).
+The home row's code is derived from `home_name` (first two chars, uppercased) or `"HO"` if
+`home_name` is not set.
+
+### R-36 · `✅` · Hour rows
+
+Each row `h` (0–23) shows:
+
+- **`Hr` cell:** the home-timezone hour `h`, zero-padded to 2 digits. The current-hour row
+  (when `display_date == today`) is highlighted: `REVERSED + BOLD`.
+- **Each location cell:** the local hour at that UTC instant (per R-02), zero-padded.
+  Cell background = period color per R-09. Weekend foreground = `base0B` per R-10.
+  Current-hour cell highlight = `REVERSED` per R-11 and R-03.
+  Conflict indicator `⚠` per R-21.
+
+### R-39 · `✅` · Navigation keys
+
+| Key | Action |
+|-----|--------|
+| `↑` / `↓` | Move focused hour row (vertical scroll) |
+| `←` / `→` | Scroll location columns left/right (horizontal scroll) |
+| `[` | Previous day |
+| `]` | Next day |
+| `t` | Jump to today, focus current-hour row |
+| `q` / Ctrl+C | Quit |
+| `?` / `h` | Help overlay |
+
+### R-40 · `✅` · Vertical scroll behavior
+
+When the terminal height is not tall enough to display all 24 hour-rows simultaneously:
+
+- The view scrolls so the **focused row** is always visible.
+- On startup (or `t`): scroll to show the current-hour row.
+- The focused row is highlighted with `REVERSED + BOLD` on the `Hr` cell.
+- Scrolling does not change `display_date`; day changes are only via `[` / `]`.
+
+### R-41 · `✅` · Horizontal scroll behavior
+
+When the number of location columns exceeds the available terminal width:
+
+- The **`Hr` column is always pinned** at the left edge.
+- `←` / `→` scroll the location columns one column at a time.
+- A scroll position indicator (e.g., `◀` / `▶` at the edges of the header row) shows when
+  more columns exist off-screen to the left or right.
 
 ---
 
@@ -447,7 +484,7 @@ nix run github:abcsds/worldtime -- --add Europe/London   # with args
 
 Flake exposes `packages.default` via `rustPlatform.buildRustPackage`.
 `Cargo.lock` and `flake.lock` must both be committed.
-`.cargo/` directory (local linker overrides) must be gitignored.
+`.cargo/` directory (local Nix linker overrides) must be gitignored.
 
 ### R-32 · `👁 REVIEW` · Cargo install
 
@@ -463,19 +500,16 @@ Items that must be fixed before any requirement can move to `✅ APPROVED`.
 
 | ID | Severity | Status | Description | Spec ref |
 |----|----------|--------|-------------|----------|
-| B1 | Blocker | `👁` | `hour_cells()` builds each hour in LOCAL time per timezone — all rows show identical 0–23, no shifting | R-01, R-02 |
-| B2 | Blocker | `👁` | `weekend_conflicts()` anchors on raw UTC midnight, not home-TZ local time — conflict columns misalign with displayed cells | R-21 |
-| B3 | Blocker | `👁` | `.single().expect()` in `hour_cells` panics on DST transition dates | R-04 |
+| B1 | Blocker | `✅` | `hour_cells()` built each hour in LOCAL time per timezone — all rows showed identical 0–23, no shifting. Fixed: replaced by `home_anchored_row()`. | R-01, R-02 |
+| B2 | Blocker | `✅` | `weekend_conflicts()` anchored on raw UTC midnight, not home-TZ local time — conflict columns misaligned with displayed cells. Fixed: rewrote using `home_to_utc`. | R-21 |
+| B3 | Blocker | `✅` | `.single().expect()` in `hour_cells` panicked on DST transition dates. Fixed: `hour_cells` removed; `home_to_utc` uses `.earliest()` fallbacks and handles spring-forward gap. | R-04 |
 | B4 | Blocker | `✅` | Home row is the first config entry, not the machine's detected local timezone | R-05 |
 | B5 | Major | `✅` | Default scaffold still writes Kansas City + León, Mx; should write Seoul, Mexico City, Vienna | R-15 |
 | B6 | Major | `✅` | `Δ` offset column not implemented | R-08 |
-| B7 | Major | `❌` | No compact view; narrow terminals show truncated/broken output | R-26 |
-| B8 | Major | `✅` | `--add` and `--locations` CLI flags not implemented | R-17, R-18 |
 | B9 | Minor | `✅` | `home_name` config key not parsed or displayed | R-05, R-13 |
 | B10 | Minor | `✅` | Help overlay (`?`/`h`) is a no-op stub | R-19 |
 | B11 | Minor | `✅` | `.cargo/config.toml` (local Nix linker) not gitignored | R-31 |
-| B12 | Minor | `❌` | Period colors use hardcoded Catppuccin Mocha RGB instead of base16 palette slots | R-09 |
-| B13 | Minor | `⬜` | Date indicator (↑/↓) missing from Now column | R-07 |
+| B13 | Minor | `✅` | Date indicator (↑/↓) missing from Now column | R-07 |
 | B14 | Minor | `✅` | `home_timezone` config field parsed but never wired up | R-05 |
 
 ---
