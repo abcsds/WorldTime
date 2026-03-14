@@ -171,12 +171,20 @@ fn run_app<B: ratatui::backend::Backend>(
     loop {
         terminal.draw(|f| ui::render(f, app, theme))?;
 
-        match events::poll_event()? {
+        let action = events::poll_event()?;
+        if app.show_help {
+            // Any key dismisses the help overlay
+            if !matches!(action, events::Action::None) {
+                app.dismiss_help();
+            }
+            continue;
+        }
+        match action {
             events::Action::Quit => return Ok(()),
             events::Action::NextDay => app.next_day(),
             events::Action::PrevDay => app.prev_day(),
             events::Action::Today => app.jump_to_today(),
-            events::Action::Help => { /* TODO: help overlay in future task */ }
+            events::Action::Help => app.toggle_help(),
             events::Action::None => {}
         }
     }

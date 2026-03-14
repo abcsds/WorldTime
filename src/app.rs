@@ -12,6 +12,7 @@ pub struct App {
     pub locations: Vec<(Location, Tz)>,
     pub display_date: NaiveDate,
     pub today: NaiveDate,
+    pub show_help: bool,
 }
 
 impl App {
@@ -53,6 +54,7 @@ impl App {
             locations: parsed_locations,
             display_date: today,
             today,
+            show_help: false,
         })
     }
 
@@ -78,12 +80,15 @@ impl App {
             locations: parsed,
             display_date: date,
             today: date,
+            show_help: false,
         }
     }
 
     pub fn next_day(&mut self) { self.display_date += Duration::days(1); }
     pub fn prev_day(&mut self) { self.display_date -= Duration::days(1); }
     pub fn jump_to_today(&mut self) { self.display_date = Local::now().date_naive(); }
+    pub fn toggle_help(&mut self) { self.show_help = !self.show_help; }
+    pub fn dismiss_help(&mut self) { self.show_help = false; }
 }
 
 #[cfg(test)]

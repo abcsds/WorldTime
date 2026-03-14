@@ -167,6 +167,10 @@ pub fn render(f: &mut Frame, app: &App, theme: &crate::theme::Theme) {
 
     // Calendar footer
     render_calendar_footer(f, app, chunks[2]);
+
+    if app.show_help {
+        render_help_overlay(f, theme);
+    }
 }
 
 fn render_calendar_footer(f: &mut Frame, app: &App, area: Rect) {
@@ -194,6 +198,44 @@ fn render_calendar_footer(f: &mut Frame, app: &App, area: Rect) {
     let block = Block::default().borders(Borders::ALL).title(" Calendar ");
     let para = Paragraph::new(line).block(block);
     f.render_widget(para, area);
+}
+
+fn render_help_overlay(f: &mut Frame, theme: &crate::theme::Theme) {
+    use ratatui::widgets::Clear;
+
+    let area = f.area();
+    // Center a box 44 wide × 14 tall
+    let w = 44u16;
+    let h = 14u16;
+    let x = area.width.saturating_sub(w) / 2;
+    let y = area.height.saturating_sub(h) / 2;
+    let overlay = Rect::new(x, y, w.min(area.width), h.min(area.height));
+
+    f.render_widget(Clear, overlay);
+
+    let text = vec![
+        Line::from(Span::styled(" wt — World Time  Help ", Style::default().add_modifier(Modifier::BOLD))),
+        Line::from(""),
+        Line::from("  ← / →       Previous / next day"),
+        Line::from("  t            Jump to today"),
+        Line::from("  q / Ctrl+C   Quit"),
+        Line::from("  ? / h        Show / hide this help"),
+        Line::from(""),
+        Line::from("  --add <TZ>       Append timezones"),
+        Line::from("  --locations <TZ> Replace timezone list"),
+        Line::from(""),
+        Line::from("  Config: ~/.config/worldtime/config.toml"),
+        Line::from(""),
+        Line::from(Span::styled("  Press any key to close", Style::default().fg(theme.palette[4]))),
+    ];
+
+    let block = Block::default()
+        .borders(Borders::ALL)
+        .title(" Help ")
+        .style(Style::default().bg(theme.palette[0]).fg(theme.palette[5]));
+
+    let para = Paragraph::new(text).block(block);
+    f.render_widget(para, overlay);
 }
 
 #[cfg(test)]
