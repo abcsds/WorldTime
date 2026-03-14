@@ -5,7 +5,7 @@ use ratatui::{
     widgets::{Block, Borders, Cell, Paragraph, Row, Table},
     Frame,
 };
-use chrono::{Local, Timelike};
+use chrono::{Local, Timelike, Offset};
 use crate::app::App;
 use crate::tz::{day_period, home_anchored_row, weekend_conflicts, DayPeriod};
 
@@ -22,6 +22,18 @@ pub fn period_fg(period: DayPeriod, theme: &crate::theme::Theme) -> Color {
     match period {
         DayPeriod::Night => theme.palette[4],  // base04 — muted foreground (visible on base01)
         _                => theme.palette[0],  // base00 — dark fg on bright accent bg
+    }
+}
+
+/// Formats a UTC offset difference in whole hours as a 4-char string.
+/// e.g. +15 → "+15h", -3 → " -3h", 0 → " ±0h"
+pub fn format_offset(hours: i32) -> String {
+    if hours == 0 {
+        " ±0h".to_string()
+    } else if hours > 0 {
+        format!("+{:2}h", hours)
+    } else {
+        format!("{:3}h", hours)
     }
 }
 
@@ -52,6 +64,7 @@ pub fn render(f: &mut Frame, app: &App, theme: &crate::theme::Theme) {
 
     // Build table header
     let header_cells: Vec<Cell> = std::iter::once(Cell::from("Location"))
+        .chain(std::iter::once(Cell::from("Δ")))
         .chain(std::iter::once(Cell::from("Now")))
         .chain((0u32..24).map(|h| {
             let style = if h == current_hour && app.display_date == app.today {
@@ -69,6 +82,7 @@ pub fn render(f: &mut Frame, app: &App, theme: &crate::theme::Theme) {
     let home_now = Local::now().with_timezone(&app.home_tz);
     let home_now_str = home_now.format("%H:%M %Z").to_string();
     let home_name_cell = Cell::from(format!("{} 🏠", app.home_name));
+    let home_delta_cell = Cell::from(" ±0h");
     let home_now_cell = Cell::from(home_now_str);
     let home_hour_cells: Vec<Cell> = home_cells_data.iter().enumerate().map(|(h, cell)| {
         let period = day_period(cell.local_hour);
@@ -84,7 +98,7 @@ pub fn render(f: &mut Frame, app: &App, theme: &crate::theme::Theme) {
         let label = if conflicts[h] { "⚠ ".to_string() } else { format!("{:02}", cell.local_hour) };
         Cell::from(label).style(style)
     }).collect();
-    let mut home_row_cells = vec![home_name_cell, home_now_cell];
+    let mut home_row_cells = vec![home_name_cell, home_delta_cell, home_now_cell];
     home_row_cells.extend(home_hour_cells);
     let home_row = Row::new(home_row_cells);
 
@@ -93,7 +107,15 @@ pub fn render(f: &mut Frame, app: &App, theme: &crate::theme::Theme) {
         let cells_data = home_anchored_row(app.display_date, app.home_tz, *tz);
         let now_in_tz = Local::now().with_timezone(tz);
         let now_str = now_in_tz.format("%H:%M %Z").to_string();
+
+        // Compute offset: loc_tz UTC offset minus home_tz UTC offset at current moment
+        let loc_offset_secs = Local::now().with_timezone(tz).offset().fix().local_minus_utc();
+        let home_offset_secs = Local::now().with_timezone(&app.home_tz).offset().fix().local_minus_utc();
+        let delta_hours = (loc_offset_secs - home_offset_secs) / 3600;
+        let delta_str = format_offset(delta_hours);
+
         let name_cell = Cell::from(loc.name.clone());
+        let delta_cell = Cell::from(delta_str);
         let now_cell = Cell::from(now_str);
         let hour_cells_rendered: Vec<Cell> = cells_data.iter().enumerate().map(|(h, cell)| {
             let period = day_period(cell.local_hour);
@@ -109,7 +131,7 @@ pub fn render(f: &mut Frame, app: &App, theme: &crate::theme::Theme) {
             let label = if conflicts[h] { "⚠ ".to_string() } else { format!("{:02}", cell.local_hour) };
             Cell::from(label).style(style)
         }).collect();
-        let mut all_cells = vec![name_cell, now_cell];
+        let mut all_cells = vec![name_cell, delta_cell, now_cell];
         all_cells.extend(hour_cells_rendered);
         Row::new(all_cells)
     }).collect();
@@ -117,9 +139,10 @@ pub fn render(f: &mut Frame, app: &App, theme: &crate::theme::Theme) {
     let mut rows: Vec<Row> = vec![home_row];
     rows.extend(loc_rows);
 
-    let widths: Vec<Constraint> = std::iter::once(Constraint::Length(20))
-        .chain(std::iter::once(Constraint::Length(10)))
-        .chain((0..24).map(|_| Constraint::Length(3)))
+    let widths: Vec<Constraint> = std::iter::once(Constraint::Length(20))  // Location
+        .chain(std::iter::once(Constraint::Length(5)))   // Δ
+        .chain(std::iter::once(Constraint::Length(12)))  // Now
+        .chain((0..24).map(|_| Constraint::Length(3)))   // Hour cells
         .collect();
 
     let table = Table::new(rows, widths)
@@ -203,5 +226,20 @@ mod tests {
         let theme = crate::theme::Theme::default();
         let fg = period_fg(DayPeriod::Day, &theme);
         assert_eq!(fg, theme.palette[0], "Day FG must be base00 (dark text on bright bg)");
+    }
+
+    #[test]
+    fn test_format_offset_positive() {
+        assert_eq!(format_offset(15), "+15h");
+    }
+
+    #[test]
+    fn test_format_offset_negative() {
+        assert_eq!(format_offset(-3), " -3h");
+    }
+
+    #[test]
+    fn test_format_offset_zero() {
+        assert_eq!(format_offset(0), " ±0h");
     }
 }
