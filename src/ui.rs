@@ -255,7 +255,7 @@ fn render_transposed(f: &mut Frame, app: &App, theme: &crate::theme::Theme) {
     render_calendar_footer_transposed(f, app, chunks[2]);
 
     if app.show_help {
-        render_help_overlay(f, theme);
+        render_help_overlay(f, app, theme);
     }
 }
 
@@ -378,7 +378,7 @@ fn render_full(f: &mut Frame, app: &App, theme: &crate::theme::Theme) {
     render_calendar_footer(f, app, chunks[2]);
 
     if app.show_help {
-        render_help_overlay(f, theme);
+        render_help_overlay(f, app, theme);
     }
 }
 
@@ -441,30 +441,49 @@ fn render_calendar_footer(f: &mut Frame, app: &App, area: Rect) {
     f.render_widget(para, area);
 }
 
-fn render_help_overlay(f: &mut Frame, theme: &crate::theme::Theme) {
+fn render_help_overlay(f: &mut Frame, app: &App, theme: &crate::theme::Theme) {
     use ratatui::widgets::Clear;
 
+    // Build the location legend lines first so we know how many there are.
+    // Home row + each configured location.
+    let mut legend_lines: Vec<Line> = Vec::new();
+    let home_c = home_code(&app.home_name);
+    legend_lines.push(Line::from(format!("  🏠{}  {}", home_c, app.home_name)));
+    for (loc, _tz) in &app.locations {
+        let c = location_code(&loc.name, &loc.code);
+        legend_lines.push(Line::from(format!("  {}   {}", c, loc.name)));
+    }
+
+    // Fixed lines count: title(1) + blank(1) + LOCATIONS header(1) + legend + blank(1)
+    //   + TRANSPOSED header(1) + 5 lines + blank(1) + FULL header(1) + 2 lines + blank(1)
+    //   + q line + ? line + blank(1) + config(1) + blank(1) + close(1) = 19 fixed lines
+    let fixed_lines: u16 = 19;
+    let h = fixed_lines + legend_lines.len() as u16;
+
     let area = f.area();
-    // Center a box 52 wide × 20 tall
     let w = 52u16;
-    let h = 20u16;
     let x = area.width.saturating_sub(w) / 2;
     let y = area.height.saturating_sub(h) / 2;
     let overlay = Rect::new(x, y, w.min(area.width), h.min(area.height));
 
     f.render_widget(Clear, overlay);
 
-    let text = vec![
+    let mut text: Vec<Line> = vec![
         Line::from(Span::styled(" wt — World Time  Help ", Style::default().add_modifier(Modifier::BOLD))),
         Line::from(""),
-        Line::from("  TRANSPOSED VIEW (default)"),
+        Line::from(Span::styled("  LOCATIONS", Style::default().add_modifier(Modifier::BOLD))),
+    ];
+    text.extend(legend_lines);
+    text.extend(vec![
+        Line::from(""),
+        Line::from(Span::styled("  TRANSPOSED VIEW (default)", Style::default().add_modifier(Modifier::BOLD))),
         Line::from("  ↑ / ↓        Move focused hour row"),
         Line::from("  ← / →        Scroll location columns"),
         Line::from("  [ / ]        Previous / next day"),
         Line::from("  t            Jump to today"),
         Line::from("  f            Switch to full view"),
         Line::from(""),
-        Line::from("  FULL VIEW (press f to switch)"),
+        Line::from(Span::styled("  FULL VIEW (press f to switch)", Style::default().add_modifier(Modifier::BOLD))),
         Line::from("  ← / →        Previous / next day"),
         Line::from("  f            Switch to transposed view"),
         Line::from(""),
@@ -474,7 +493,7 @@ fn render_help_overlay(f: &mut Frame, theme: &crate::theme::Theme) {
         Line::from("  Config: ~/.config/worldtime/config.toml"),
         Line::from(""),
         Line::from(Span::styled("  Press any key to close", Style::default().fg(theme.palette[4]))),
-    ];
+    ]);
 
     let block = Block::default()
         .borders(Borders::ALL)
