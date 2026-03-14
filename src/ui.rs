@@ -217,6 +217,9 @@ fn render_transposed(f: &mut Frame, app: &App, theme: &crate::theme::Theme) {
             if cell.is_weekend {
                 style = style.fg(theme.weekend_fg(bg));
             }
+            if conflicts[h] {
+                style = style.fg(theme.palette[8]); // base08 — red for ⚠ conflict
+            }
             if is_current {
                 style = style.add_modifier(Modifier::REVERSED);
             }
@@ -478,5 +481,27 @@ mod tests {
     fn test_home_code_two_chars() {
         assert_eq!(home_code("Local (CST)"), "LO");
         assert_eq!(home_code("HO"), "HO");
+    }
+
+    #[test]
+    fn test_conflict_fg_uses_base08() {
+        // R-22: conflict ⚠ cells must use base08 (red) as foreground,
+        // which is palette[8] in the base16 scheme.
+        // Verify that palette[8] is visually distinct from palette[5] (the normal fg)
+        // so the conflict color is not accidentally the same as any regular period fg.
+        let theme = crate::theme::Theme::default();
+        // palette[8] is base08 — the red/error accent used for conflict cells
+        let conflict_fg = theme.palette[8];
+        // palette[5] is base05 — the default body text / normal fg
+        let normal_fg = theme.palette[5];
+        assert_ne!(
+            conflict_fg, normal_fg,
+            "base08 (conflict fg, palette[8]) must be distinct from base05 (palette[5])"
+        );
+        // Also verify it is a valid Color (non-Reset) by checking it is Rgb
+        match conflict_fg {
+            ratatui::style::Color::Rgb(_, _, _) => {}
+            other => panic!("expected palette[8] to be Color::Rgb, got {:?}", other),
+        }
     }
 }
