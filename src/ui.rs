@@ -80,7 +80,8 @@ pub fn location_code(name: &str, code: &Option<String>) -> String {
 
 /// Returns the 2-char display code for the home column.
 pub fn home_code(home_name: &str) -> String {
-    home_name.chars().take(2).collect::<String>().to_uppercase()
+    let code: String = home_name.chars().take(2).collect::<String>().to_uppercase();
+    if code.is_empty() { "HO".to_string() } else { code }
 }
 
 pub fn render(f: &mut Frame, app: &App, theme: &crate::theme::Theme) {
@@ -504,6 +505,12 @@ mod tests {
     fn test_home_code_two_chars() {
         assert_eq!(home_code("Local (CST)"), "LO");
         assert_eq!(home_code("HO"), "HO");
+    }
+
+    #[test]
+    #[allow(non_snake_case)]
+    fn test_home_code_empty_falls_back_to_HO() {
+        assert_eq!(home_code(""), "HO");
     }
 
     /// R-11: column_header_style returns base0D bg + base00 fg + BOLD when viewing today,
