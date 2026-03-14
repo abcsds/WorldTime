@@ -68,6 +68,13 @@ timezone = "Asia/Seoul"
 code = "SE"
 ```
 
+You may also set `home_code` in the top-level config to customize the home column abbreviation (default: first 2 chars of `home_name`):
+
+```toml
+# Optional: custom 2-char code for the home column header
+# home_code = "HM"
+```
+
 ## Key Bindings
 
 | Key | Action |
