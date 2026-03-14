@@ -8,6 +8,25 @@ use ratatui::{
 use crate::app::App;
 use crate::tz::{day_period, home_anchored_row, weekend_conflicts, DayPeriod};
 
+/// Returns the style for column header cells (both name row and sub-header row) per R-11.
+///
+/// When `viewing_today` is true (display_date == today), all column headers are highlighted
+/// with `base0D` (blue accent) as background and `base00` as foreground, plus `BOLD`.
+/// This applies to ALL location columns because in the transposed layout every location column
+/// contains the current-hour row, so every column "is in the same column as the current hour".
+///
+/// When not viewing today, returns plain `BOLD` (no color override).
+pub fn column_header_style(viewing_today: bool, theme: &crate::theme::Theme) -> Style {
+    if viewing_today {
+        Style::default()
+            .bg(theme.palette[13]) // base0D — blue accent (R-11)
+            .fg(theme.palette[0])  // base00 — contrast foreground (R-11)
+            .add_modifier(Modifier::BOLD)
+    } else {
+        Style::default().add_modifier(Modifier::BOLD)
+    }
+}
+
 pub fn period_color(period: DayPeriod, theme: &crate::theme::Theme) -> Color {
     match period {
         DayPeriod::Night => theme.palette[1],  // base01 — slightly off-background
@@ -158,14 +177,7 @@ fn render_transposed(f: &mut Frame, app: &App, theme: &crate::theme::Theme) {
 
     // R-11: when viewing today, column headers get base0D bg / base00 fg / BOLD
     let viewing_today = app.display_date == app.today;
-    let header_style = if viewing_today {
-        Style::default()
-            .bg(theme.palette[13]) // base0D — blue accent
-            .fg(theme.palette[0])  // base00 — background (for contrast)
-            .add_modifier(Modifier::BOLD)
-    } else {
-        Style::default().add_modifier(Modifier::BOLD)
-    };
+    let header_style = column_header_style(viewing_today, theme);
 
     // Header row 1: "Hr" + location codes (with overflow indicators)
     let mut name_cells: Vec<Cell> = vec![
@@ -183,18 +195,11 @@ fn render_transposed(f: &mut Frame, app: &App, theme: &crate::theme::Theme) {
     }
     let header_row1 = Row::new(name_cells).height(1);
 
-    // Header row 2: blank Hr + delta/now subheader per col
-    let sub_header_style = if viewing_today {
-        Style::default()
-            .bg(theme.palette[13]) // base0D — blue accent
-            .fg(theme.palette[0])  // base00
-    } else {
-        Style::default()
-    };
-    let mut sub_cells: Vec<Cell> = vec![Cell::from("").style(sub_header_style)];
+    // Header row 2: blank Hr + delta/now subheader per col (same base0D/BOLD per R-11)
+    let mut sub_cells: Vec<Cell> = vec![Cell::from("").style(header_style)];
     for cd in &col_data {
         let sub = format!("{} {}", cd.delta_str.trim(), cd.now_str);
-        sub_cells.push(Cell::from(sub).style(sub_header_style));
+        sub_cells.push(Cell::from(sub).style(header_style));
     }
     let header_row2 = Row::new(sub_cells).height(1);
 
@@ -501,22 +506,53 @@ mod tests {
         assert_eq!(home_code("HO"), "HO");
     }
 
+    /// R-11: column_header_style returns base0D bg + base00 fg + BOLD when viewing today,
+    /// and plain BOLD (no bg/fg override) when not viewing today.
     #[test]
-    fn test_r11_header_uses_base0d_when_viewing_today() {
-        // R-11: column headers get base0D (palette[13]) bg, base00 (palette[0]) fg, BOLD
-        // when display_date == today. Verify palette[13] is distinct from palette[0].
+    fn test_r11_column_header_style_viewing_today() {
         let theme = crate::theme::Theme::default();
-        let header_bg = theme.palette[13]; // base0D — blue accent
-        let header_fg = theme.palette[0];  // base00 — background color (for contrast)
-        assert_ne!(
-            header_bg, header_fg,
-            "base0D (palette[13]) must differ from base00 (palette[0]) for readable header"
+        let style = column_header_style(true, &theme);
+
+        // Background must be base0D (palette[13])
+        assert_eq!(
+            style.bg, Some(theme.palette[13]),
+            "header bg must be base0D (palette[13]) when viewing today"
         );
-        // Also verify palette[13] is a valid Rgb color
-        match header_bg {
-            ratatui::style::Color::Rgb(_, _, _) => {}
-            other => panic!("expected palette[13] (base0D) to be Color::Rgb, got {:?}", other),
-        }
+        // Foreground must be base00 (palette[0])
+        assert_eq!(
+            style.fg, Some(theme.palette[0]),
+            "header fg must be base00 (palette[0]) when viewing today"
+        );
+        // Must include BOLD
+        assert!(
+            style.add_modifier.contains(Modifier::BOLD),
+            "header style must include BOLD when viewing today"
+        );
+    }
+
+    #[test]
+    fn test_r11_column_header_style_not_today() {
+        let theme = crate::theme::Theme::default();
+        let style = column_header_style(false, &theme);
+
+        // No bg/fg override when not viewing today
+        assert_eq!(style.bg, None, "header bg must be None when not viewing today");
+        assert_eq!(style.fg, None, "header fg must be None when not viewing today");
+        // Still BOLD
+        assert!(
+            style.add_modifier.contains(Modifier::BOLD),
+            "header style must always include BOLD"
+        );
+    }
+
+    #[test]
+    fn test_r11_base0d_and_base00_are_distinct() {
+        // Sanity check: the two colors used in R-11 must differ for readable contrast.
+        let theme = crate::theme::Theme::default();
+        assert_ne!(
+            theme.palette[13], theme.palette[0],
+            "base0D (palette[13]) must differ from base00 (palette[0])"
+        );
     }
 
     #[test]
