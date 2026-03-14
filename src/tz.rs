@@ -13,33 +13,43 @@ pub fn parse_tz(s: &str) -> anyhow::Result<Tz> {
 
 /// Converts "h:00 in home_tz on display_date" to a UTC instant.
 /// Handles DST: fall-back uses earliest occurrence; spring-forward gap
-/// uses the moment just after the gap (h+1 earliest).
+/// uses the moment just after the gap (h+1 latest per R-02).
 pub fn home_to_utc(display_date: NaiveDate, h: u32, home_tz: Tz) -> DateTime<Utc> {
-    let naive = display_date
-        .and_hms_opt(h, 0, 0)
-        .expect("h is always 0-23, valid time");
+    let Some(naive) = display_date.and_hms_opt(h, 0, 0) else {
+        // h is always 0-23; this branch is unreachable in practice
+        return display_date.and_hms_opt(0, 0, 0)
+            .and_then(|n| home_tz.from_local_datetime(&n).earliest())
+            .map(|dt| dt.with_timezone(&Utc))
+            .unwrap_or_else(Utc::now);
+    };
     let mapped = home_tz.from_local_datetime(&naive);
     let local_dt = match mapped {
         // Normal case: one unambiguous mapping
         chrono::MappedLocalTime::Single(dt) => dt,
         // DST fall-back: two possibilities — spec says use earliest
         chrono::MappedLocalTime::Ambiguous(earliest, _) => earliest,
-        // DST spring-forward: this local time doesn't exist — use the moment right after the gap
+        // DST spring-forward: this local time doesn't exist.
+        // Use the moment just after the gap: (h+1):00, or 00:00 next day if h==23.
+        // Spec R-02: use .latest() for the fallback mapping.
         chrono::MappedLocalTime::None => {
-            // h:00 doesn't exist in this TZ on this date (spring-forward gap).
-            // Use the start of the next valid moment: h+1:00, or midnight of next day if h==23.
             let (fallback_date, fallback_h) = if h < 23 {
                 (display_date, h + 1)
             } else {
+                // h==23: succ_opt() is None only for NaiveDate::MAX (year 262142)
                 (display_date.succ_opt().unwrap_or(display_date), 0)
             };
-            let naive_next = fallback_date
+            fallback_date
                 .and_hms_opt(fallback_h, 0, 0)
-                .expect("fallback hour is always 0-23, valid time");
-            home_tz
-                .from_local_datetime(&naive_next)
-                .earliest()
-                .expect("the hour after a spring-forward gap must exist")
+                .and_then(|n| home_tz.from_local_datetime(&n).latest())
+                .unwrap_or_else(|| {
+                    // Absolute fallback: use UNIX epoch (unreachable in practice)
+                    home_tz.from_local_datetime(
+                        &NaiveDate::from_ymd_opt(1970, 1, 1).unwrap().and_hms_opt(0, 0, 0).unwrap()
+                    ).single().unwrap_or_else(|| {
+                        chrono::DateTime::<Utc>::from(std::time::SystemTime::UNIX_EPOCH)
+                            .with_timezone(&home_tz)
+                    })
+                })
         }
     };
     local_dt.with_timezone(&Utc)
