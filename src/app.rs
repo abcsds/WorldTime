@@ -22,6 +22,7 @@ impl App {
         Ok(Self { locations: parsed, display_date: today, today })
     }
 
+    #[cfg(test)]
     pub fn new_test(locations: Vec<Location>, date: NaiveDate) -> Self {
         let parsed = locations
             .into_iter()
