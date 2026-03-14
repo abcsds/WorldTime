@@ -127,7 +127,10 @@ impl App {
     }
 
     pub fn scroll_col_right(&mut self) {
-        self.col_offset += 1;
+        let total_cols = 1 + self.locations.len();
+        if self.col_offset + 1 < total_cols {
+            self.col_offset += 1;
+        }
     }
 }
 
@@ -212,9 +215,15 @@ mod tests {
     #[test]
     fn test_scroll_col_right_increments() {
         let mut app = make_app();
+        // make_app() has 2 locations → total_cols = 3, max col_offset = 2
         app.col_offset = 0;
         app.scroll_col_right();
         assert_eq!(app.col_offset, 1);
+        app.scroll_col_right();
+        assert_eq!(app.col_offset, 2);
+        // Pressing right again should NOT increment past total_cols - 1 (= 2)
+        app.scroll_col_right();
+        assert_eq!(app.col_offset, 2, "col_offset must not exceed total_cols - 1");
     }
 
     #[test]
