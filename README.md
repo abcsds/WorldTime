@@ -14,7 +14,7 @@ A terminal UI for comparing multiple timezones at a glance. Designed for remote 
 
 ## Install
 
-### Nix (recommended)
+### Nix
 
 ```sh
 nix run github:abcsds/worldtime
