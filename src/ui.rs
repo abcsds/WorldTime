@@ -11,21 +11,17 @@ use crate::tz::{day_period, home_anchored_row, weekend_conflicts, DayPeriod};
 
 pub fn period_color(period: DayPeriod, theme: &crate::theme::Theme) -> Color {
     match period {
-        DayPeriod::Night => theme.palette[0],  // base00 - darkest bg
-        DayPeriod::Dawn  => theme.palette[9],  // base09 - orange
-        DayPeriod::Day   => theme.palette[10], // base0A - yellow
-        DayPeriod::Dusk  => theme.palette[8],  // base08 - red/orange
+        DayPeriod::Night => theme.palette[1],  // base01 — slightly off-background
+        DayPeriod::Dawn  => theme.palette[9],  // base09 — orange accent
+        DayPeriod::Day   => theme.palette[10], // base0A — yellow accent
+        DayPeriod::Dusk  => theme.palette[8],  // base08 — red accent
     }
 }
 
 pub fn period_fg(period: DayPeriod, theme: &crate::theme::Theme) -> Color {
-    // Use a contrasting foreground color for readability
-    // For dark backgrounds (Night), use light foreground; for bright backgrounds, use dark foreground
     match period {
-        DayPeriod::Night => theme.palette[7],  // base07 - light background
-        DayPeriod::Dawn  => theme.palette[0],  // base00 - dark for orange bg
-        DayPeriod::Day   => theme.palette[0],  // base00 - dark for yellow bg
-        DayPeriod::Dusk  => theme.palette[7],  // base07 - light for red/orange bg
+        DayPeriod::Night => theme.palette[4],  // base04 — muted foreground (visible on base01)
+        _                => theme.palette[0],  // base00 — dark fg on bright accent bg
     }
 }
 
@@ -185,5 +181,27 @@ mod tests {
                 assert_ne!(colors[i], colors[j], "periods {:?} and {:?} have same color", periods[i], periods[j]);
             }
         }
+    }
+
+    #[test]
+    fn test_night_uses_base01_not_base00() {
+        let theme = crate::theme::Theme::default();
+        let night_bg = period_color(DayPeriod::Night, &theme);
+        assert_ne!(night_bg, theme.palette[0], "Night must use base01, not base00 (the default bg)");
+        assert_eq!(night_bg, theme.palette[1], "Night must use base01");
+    }
+
+    #[test]
+    fn test_period_fg_night_uses_base04() {
+        let theme = crate::theme::Theme::default();
+        let fg = period_fg(DayPeriod::Night, &theme);
+        assert_eq!(fg, theme.palette[4], "Night FG must be base04");
+    }
+
+    #[test]
+    fn test_period_fg_day_uses_base00() {
+        let theme = crate::theme::Theme::default();
+        let fg = period_fg(DayPeriod::Day, &theme);
+        assert_eq!(fg, theme.palette[0], "Day FG must be base00 (dark text on bright bg)");
     }
 }
