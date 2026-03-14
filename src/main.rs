@@ -59,7 +59,7 @@ fn main() -> anyhow::Result<()> {
         cfg.locations
     };
 
-    let mut app = app::App::new(locations, cfg.home_name, cfg.home_timezone)?;
+    let mut app = app::App::new(locations, None, cfg.home_timezone.clone())?;
 
     // Setup terminal
     enable_raw_mode()?;
