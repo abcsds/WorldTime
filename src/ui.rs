@@ -40,7 +40,8 @@ pub fn render(f: &mut Frame, app: &App, theme: &crate::theme::Theme) {
 
     // Compute weekend conflicts across all timezones
     let tzs: Vec<chrono_tz::Tz> = app.locations.iter().map(|(_, tz)| *tz).collect();
-    let conflicts = weekend_conflicts(app.display_date, &tzs);
+    let home_tz = app.locations.first().map(|(_, tz)| *tz).expect("at least one location");
+    let conflicts = weekend_conflicts(app.display_date, home_tz, &tzs);
 
     // Build table header
     let header_cells: Vec<Cell> = std::iter::once(Cell::from("Location"))
