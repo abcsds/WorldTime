@@ -39,6 +39,7 @@ pub fn home_to_utc(display_date: NaiveDate, h: u32, home_tz: Tz) -> DateTime<Utc
 }
 
 /// Returns 24 HourCell values for the given date in the given timezone.
+#[allow(dead_code)]
 pub fn hour_cells(date: NaiveDate, tz: &Tz) -> Vec<HourCell> {
     (0u32..24)
         .map(|h| {
