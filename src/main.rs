@@ -110,11 +110,16 @@ fn main() -> anyhow::Result<()> {
         println!("  -V, --version                    Print version");
         println!("  --add <TZ>[,<TZ>...]             Append timezones to the location list");
         println!("  --locations <TZ>[,<TZ>...]      Replace non-home location list entirely");
-        println!("\nKEYS:");
-        println!("  ← →    Previous/next day");
-        println!("  t      Jump to today");
-        println!("  q      Quit");
-        println!("  ? h    Help overlay");
+        println!("\nKEYS (transposed view — default):");
+        println!("  ↑ ↓        Scroll hour rows");
+        println!("  ← →        Scroll location columns");
+        println!("  [ ]        Previous/next day");
+        println!("  t          Jump to today");
+        println!("  f          Toggle full/transposed view");
+        println!("  q          Quit");
+        println!("  ? h        Help overlay");
+        println!("\nKEYS (full view — press f to switch):");
+        println!("  ← →        Previous/next day");
         println!("\nCONFIG: ~/.config/worldtime/config.toml");
         return Ok(());
     }
@@ -178,10 +183,33 @@ fn run_app<B: ratatui::backend::Backend>(
         }
         match action {
             events::Action::Quit => return Ok(()),
-            events::Action::NextDay => app.next_day(),
-            events::Action::PrevDay => app.prev_day(),
             events::Action::Today => app.jump_to_today(),
             events::Action::Help => app.toggle_help(),
+            events::Action::ToggleView => app.toggle_view(),
+            events::Action::NextDay => app.next_day(),
+            events::Action::PrevDay => app.prev_day(),
+            events::Action::ScrollUp => {
+                if matches!(app.view_mode, app::ViewMode::Transposed) {
+                    app.scroll_row_up();
+                }
+            }
+            events::Action::ScrollDown => {
+                if matches!(app.view_mode, app::ViewMode::Transposed) {
+                    app.scroll_row_down();
+                }
+            }
+            events::Action::ScrollLeft => {
+                match app.view_mode {
+                    app::ViewMode::Transposed => app.scroll_col_left(),
+                    app::ViewMode::Full => app.prev_day(),
+                }
+            }
+            events::Action::ScrollRight => {
+                match app.view_mode {
+                    app::ViewMode::Transposed => app.scroll_col_right(),
+                    app::ViewMode::Full => app.next_day(),
+                }
+            }
             events::Action::None => {}
         }
     }
