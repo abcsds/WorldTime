@@ -37,6 +37,19 @@ pub fn format_offset(hours: i32) -> String {
     }
 }
 
+/// Returns a date difference indicator string.
+/// "" when same day, " ↑" when +1 day, " ↓" when -1 day, " +N" or " -N" for larger.
+pub fn date_indicator(display_date: chrono::NaiveDate, loc_date: chrono::NaiveDate) -> String {
+    let diff = (loc_date - display_date).num_days();
+    match diff {
+        0 => "".to_string(),
+        1 => " ↑".to_string(),
+        -1 => " ↓".to_string(),
+        n if n > 0 => format!(" +{}", n),
+        n => format!(" {}", n),
+    }
+}
+
 pub fn render(f: &mut Frame, app: &App, theme: &crate::theme::Theme) {
     let current_hour = Local::now().hour();
     let area = f.area();
@@ -106,7 +119,8 @@ pub fn render(f: &mut Frame, app: &App, theme: &crate::theme::Theme) {
     let loc_rows: Vec<Row> = app.locations.iter().map(|(loc, tz)| {
         let cells_data = home_anchored_row(app.display_date, app.home_tz, *tz);
         let now_in_tz = Local::now().with_timezone(tz);
-        let now_str = now_in_tz.format("%H:%M %Z").to_string();
+        let indicator = date_indicator(app.display_date, now_in_tz.date_naive());
+        let now_str = format!("{}{}", now_in_tz.format("%H:%M %Z"), indicator);
 
         // Compute offset: loc_tz UTC offset minus home_tz UTC offset at current moment
         let loc_offset_secs = Local::now().with_timezone(tz).offset().fix().local_minus_utc();
@@ -241,5 +255,37 @@ mod tests {
     #[test]
     fn test_format_offset_zero() {
         assert_eq!(format_offset(0), " ±0h");
+    }
+
+    #[test]
+    fn test_date_indicator_same_day() {
+        use chrono::NaiveDate;
+        let display = NaiveDate::from_ymd_opt(2026, 3, 14).unwrap();
+        let loc_date = NaiveDate::from_ymd_opt(2026, 3, 14).unwrap();
+        assert_eq!(date_indicator(display, loc_date), "");
+    }
+
+    #[test]
+    fn test_date_indicator_next_day() {
+        use chrono::NaiveDate;
+        let display = NaiveDate::from_ymd_opt(2026, 3, 14).unwrap();
+        let loc_date = NaiveDate::from_ymd_opt(2026, 3, 15).unwrap();
+        assert_eq!(date_indicator(display, loc_date), " ↑");
+    }
+
+    #[test]
+    fn test_date_indicator_prev_day() {
+        use chrono::NaiveDate;
+        let display = NaiveDate::from_ymd_opt(2026, 3, 14).unwrap();
+        let loc_date = NaiveDate::from_ymd_opt(2026, 3, 13).unwrap();
+        assert_eq!(date_indicator(display, loc_date), " ↓");
+    }
+
+    #[test]
+    fn test_date_indicator_two_days_ahead() {
+        use chrono::NaiveDate;
+        let display = NaiveDate::from_ymd_opt(2026, 3, 14).unwrap();
+        let loc_date = NaiveDate::from_ymd_opt(2026, 3, 16).unwrap();
+        assert_eq!(date_indicator(display, loc_date), " +2");
     }
 }
