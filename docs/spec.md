@@ -33,7 +33,7 @@ be updated before returning to `👁 REVIEW`.
 ## 1. Purpose
 
 `wt` is a terminal UI for comparing the current time across multiple timezones at a glance.
-Target users: remote teams, travelers, open-source contributors — anyone who routinely asks
+Target users: remote teams, travelers, open-source contributors, anyone who routinely asks
 "what time is it there right now?"
 
 ### Non-Goals
@@ -41,7 +41,6 @@ Target users: remote teams, travelers, open-source contributors — anyone who r
 - Calendar / scheduling (no events, no invites)
 - Network time sync or NTP client
 - Persistent storage beyond a flat config file
-- Real-time sub-minute updates
 
 ---
 
@@ -83,7 +82,7 @@ For each column `h` (0–23):
 4. The cell displays `local_datetime.hour()` and colors based on that local hour's period.
 5. Weekend detection uses `local_datetime.date_naive().weekday()` for that row.
 
-### R-03 · `👁 REVIEW` · Current-hour highlight
+### R-03 · `❌ FAILED` · Current-hour highlight
 
 When `display_date == today`, the column where `home_hour == Local::now().hour()` is
 highlighted across **all** rows (inverted/bold modifier on top of period background).
