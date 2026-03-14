@@ -7,7 +7,7 @@ use ratatui::{
 };
 use chrono::{Local, Timelike};
 use crate::app::App;
-use crate::tz::{day_period, hour_cells, weekend_conflicts, DayPeriod};
+use crate::tz::{day_period, home_anchored_row, weekend_conflicts, DayPeriod};
 
 pub fn period_color(period: DayPeriod, theme: &crate::theme::Theme) -> Color {
     match period {
@@ -15,6 +15,17 @@ pub fn period_color(period: DayPeriod, theme: &crate::theme::Theme) -> Color {
         DayPeriod::Dawn  => theme.palette[9],  // base09 - orange
         DayPeriod::Day   => theme.palette[10], // base0A - yellow
         DayPeriod::Dusk  => theme.palette[8],  // base08 - red/orange
+    }
+}
+
+pub fn period_fg(period: DayPeriod, theme: &crate::theme::Theme) -> Color {
+    // Use a contrasting foreground color for readability
+    // For dark backgrounds (Night), use light foreground; for bright backgrounds, use dark foreground
+    match period {
+        DayPeriod::Night => theme.palette[7],  // base07 - light background
+        DayPeriod::Dawn  => theme.palette[0],  // base00 - dark for orange bg
+        DayPeriod::Day   => theme.palette[0],  // base00 - dark for yellow bg
+        DayPeriod::Dusk  => theme.palette[7],  // base07 - light for red/orange bg
     }
 }
 
@@ -39,9 +50,9 @@ pub fn render(f: &mut Frame, app: &App, theme: &crate::theme::Theme) {
     f.render_widget(Paragraph::new(title_line), chunks[0]);
 
     // Compute weekend conflicts across all timezones
-    let tzs: Vec<chrono_tz::Tz> = app.locations.iter().map(|(_, tz)| *tz).collect();
-    let home_tz = app.locations.first().map(|(_, tz)| *tz).expect("at least one location");
-    let conflicts = weekend_conflicts(app.display_date, home_tz, &tzs);
+    let mut all_tzs: Vec<chrono_tz::Tz> = vec![app.home_tz];
+    all_tzs.extend(app.locations.iter().map(|(_, tz)| *tz));
+    let conflicts = weekend_conflicts(app.display_date, app.home_tz, &all_tzs);
 
     // Build table header
     let header_cells: Vec<Cell> = std::iter::once(Cell::from("Location"))
@@ -57,39 +68,58 @@ pub fn render(f: &mut Frame, app: &App, theme: &crate::theme::Theme) {
         .collect();
     let header = Row::new(header_cells).style(Style::default().add_modifier(Modifier::BOLD));
 
-    // Build table rows
-    let rows: Vec<Row> = app.locations.iter().enumerate().map(|(i, (loc, tz))| {
-        let cells_data = hour_cells(app.display_date, tz);
+    // Build home row (row 0)
+    let home_cells_data = home_anchored_row(app.display_date, app.home_tz, app.home_tz);
+    let home_now = Local::now().with_timezone(&app.home_tz);
+    let home_now_str = home_now.format("%H:%M %Z").to_string();
+    let home_name_cell = Cell::from(format!("{} 🏠", app.home_name));
+    let home_now_cell = Cell::from(home_now_str);
+    let home_hour_cells: Vec<Cell> = home_cells_data.iter().enumerate().map(|(h, cell)| {
+        let period = day_period(cell.local_hour);
+        let bg = period_color(period, theme);
+        let fg = period_fg(period, theme);
+        let mut style = Style::default().bg(bg).fg(fg);
+        if cell.is_weekend {
+            style = style.fg(theme.palette[11]); // base0B green
+        }
+        if h as u32 == current_hour && app.display_date == app.today {
+            style = style.add_modifier(Modifier::REVERSED);
+        }
+        let label = if conflicts[h] { "⚠ ".to_string() } else { format!("{:02}", cell.local_hour) };
+        Cell::from(label).style(style)
+    }).collect();
+    let mut home_row_cells = vec![home_name_cell, home_now_cell];
+    home_row_cells.extend(home_hour_cells);
+    let home_row = Row::new(home_row_cells);
+
+    // Build location rows
+    let loc_rows: Vec<Row> = app.locations.iter().map(|(loc, tz)| {
+        let cells_data = home_anchored_row(app.display_date, app.home_tz, *tz);
         let now_in_tz = Local::now().with_timezone(tz);
         let now_str = now_in_tz.format("%H:%M %Z").to_string();
-
-        let name_cell = Cell::from(format!(
-            "{}{}", loc.name, if i == 0 { " 🏠" } else { "" }
-        ));
+        let name_cell = Cell::from(loc.name.clone());
         let now_cell = Cell::from(now_str);
-
         let hour_cells_rendered: Vec<Cell> = cells_data.iter().enumerate().map(|(h, cell)| {
             let period = day_period(cell.local_hour);
             let bg = period_color(period, theme);
-            let mut style = Style::default().bg(bg).fg(Color::White);
+            let fg = period_fg(period, theme);
+            let mut style = Style::default().bg(bg).fg(fg);
             if cell.is_weekend {
-                style = style.fg(Color::LightGreen);
+                style = style.fg(theme.palette[11]); // base0B green
             }
             if h as u32 == current_hour && app.display_date == app.today {
                 style = style.add_modifier(Modifier::REVERSED);
             }
-            let label = if conflicts[h] {
-                "⚠ ".to_string()
-            } else {
-                format!("{:02}", cell.local_hour)
-            };
+            let label = if conflicts[h] { "⚠ ".to_string() } else { format!("{:02}", cell.local_hour) };
             Cell::from(label).style(style)
         }).collect();
-
         let mut all_cells = vec![name_cell, now_cell];
         all_cells.extend(hour_cells_rendered);
         Row::new(all_cells)
     }).collect();
+
+    let mut rows: Vec<Row> = vec![home_row];
+    rows.extend(loc_rows);
 
     let widths: Vec<Constraint> = std::iter::once(Constraint::Length(20))
         .chain(std::iter::once(Constraint::Length(10)))
