@@ -305,7 +305,7 @@ instead of the local hour number.
 **The UTC instant for column `h` must be the same anchor used in R-02 (home timezone local
 time `h:00` → UTC), not raw UTC midnight.**
 
-### R-22 · `↩: Some cells are inconsistant between background and foreground (green over black, then gray over black later, could you check why? It's not necesarily bad, just ensure the intent is correct, and there are no bugs. This was not asked for, but looks alright)` · Conflict styling
+### R-22 · `✅` · Conflict styling
 
 Conflicting cells: `⚠` label, period background color retained, `base08` (red) foreground.
 
