@@ -189,6 +189,14 @@ body::before {
   color: var(--accent);
 }
 
+#sidebar-toggle {
+  grid-column: 1;
+  grid-row: 1;
+}
+#sidebar-toggle:hover {
+  opacity: 1;
+}
+
 #search {
   width: 100%;
   background: transparent;
@@ -485,6 +493,7 @@ body::before {
 
   <!-- Sidebar -->
   <aside id="sidebar">
+    <button id="sidebar-toggle" style="background:transparent; border:none; color:var(--accent); cursor:pointer; font-size:16px; opacity:0.7; padding:0; width:30px; height:34px; display:flex; align-items:center; justify-content:center; transition:opacity 0.1s; border-bottom:1px solid var(--border);">☰</button>
     <div id="sidebar-hdr">
       <div style="display:flex; justify-content:space-between; align-items:center; width:100%; margin-bottom:8px;">
         <div id="sidebar-hdr-label">themes</div>
@@ -767,6 +776,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const sidebar = document.getElementById('sidebar');
   const themeNameDiv = document.getElementById('meta-theme-name');
   const closeBtn = document.getElementById('sidebar-close');
+  const toggleBtn = document.getElementById('sidebar-toggle');
+
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      sidebar.classList.toggle('open');
+    });
+  }
 
   if (themeNameDiv) {
     themeNameDiv.addEventListener('click', (e) => {
@@ -778,14 +795,6 @@ document.addEventListener('DOMContentLoaded', () => {
   if (closeBtn) {
     closeBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      sidebar.classList.remove('open');
-    });
-  }
-
-  // Close sidebar when a theme is selected
-  const themeList = document.getElementById('theme-list');
-  if (themeList) {
-    themeList.addEventListener('click', () => {
       sidebar.classList.remove('open');
     });
   }
