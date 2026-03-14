@@ -12,7 +12,41 @@ use crossterm::{
 use ratatui::{backend::CrosstermBackend, Terminal};
 use std::io;
 
+struct Args {
+    show_help: bool,
+    show_version: bool,
+}
+
+fn parse_args() -> Args {
+    let args: Vec<String> = std::env::args().collect();
+    Args {
+        show_help: args.iter().any(|a| a == "--help" || a == "-h"),
+        show_version: args.iter().any(|a| a == "--version" || a == "-V"),
+    }
+}
+
 fn main() -> anyhow::Result<()> {
+    let args = parse_args();
+    if args.show_version {
+        println!("wt {}", env!("CARGO_PKG_VERSION"));
+        return Ok(());
+    }
+    if args.show_help {
+        println!("wt — World Time\n");
+        println!("USAGE:");
+        println!("  wt [OPTIONS]\n");
+        println!("OPTIONS:");
+        println!("  -h, --help       Print this help");
+        println!("  -V, --version    Print version");
+        println!("\nKEYS:");
+        println!("  ← →    Previous/next day");
+        println!("  t      Jump to today");
+        println!("  q      Quit");
+        println!("  ? h    Help overlay");
+        println!("\nCONFIG: ~/.config/worldtime/config.toml");
+        return Ok(());
+    }
+
     let cfg = config::Config::load()?;
     let theme = theme::load_from_env();
 
