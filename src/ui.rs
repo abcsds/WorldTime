@@ -445,9 +445,9 @@ fn render_help_overlay(f: &mut Frame, theme: &crate::theme::Theme) {
     use ratatui::widgets::Clear;
 
     let area = f.area();
-    // Center a box 44 wide × 14 tall
-    let w = 44u16;
-    let h = 14u16;
+    // Center a box 52 wide × 20 tall
+    let w = 52u16;
+    let h = 20u16;
     let x = area.width.saturating_sub(w) / 2;
     let y = area.height.saturating_sub(h) / 2;
     let overlay = Rect::new(x, y, w.min(area.width), h.min(area.height));
@@ -457,13 +457,19 @@ fn render_help_overlay(f: &mut Frame, theme: &crate::theme::Theme) {
     let text = vec![
         Line::from(Span::styled(" wt — World Time  Help ", Style::default().add_modifier(Modifier::BOLD))),
         Line::from(""),
-        Line::from("  ← / →       Previous / next day"),
+        Line::from("  TRANSPOSED VIEW (default)"),
+        Line::from("  ↑ / ↓        Move focused hour row"),
+        Line::from("  ← / →        Scroll location columns"),
+        Line::from("  [ / ]        Previous / next day"),
         Line::from("  t            Jump to today"),
+        Line::from("  f            Switch to full view"),
+        Line::from(""),
+        Line::from("  FULL VIEW (press f to switch)"),
+        Line::from("  ← / →        Previous / next day"),
+        Line::from("  f            Switch to transposed view"),
+        Line::from(""),
         Line::from("  q / Ctrl+C   Quit"),
         Line::from("  ? / h        Show / hide this help"),
-        Line::from(""),
-        Line::from("  --add <TZ>       Append timezones"),
-        Line::from("  --locations <TZ> Replace timezone list"),
         Line::from(""),
         Line::from("  Config: ~/.config/worldtime/config.toml"),
         Line::from(""),
