@@ -68,7 +68,7 @@ body::before {
 #shell {
   display: grid;
   grid-template-rows: auto 1fr auto;
-  grid-template-columns: 220px 1fr;
+  grid-template-columns: 30px 1fr;
   height: 100vh;
   overflow: hidden;
 }
@@ -147,12 +147,27 @@ body::before {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  width: 30px;
+  transition: width 0.2s ease;
+  position: relative;
+  z-index: 100;
 }
-
+#sidebar.open {
+  width: 220px;
+  overflow-y: auto;
+}
+#sidebar > *:not(#sidebar-hdr) {
+  display: none;
+}
+#sidebar.open > *:not(#sidebar-hdr) {
+  display: block;
+}
 #sidebar-hdr {
   padding: 10px 10px 8px;
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 #sidebar-hdr-label {
@@ -161,7 +176,6 @@ body::before {
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--accent);
-  margin-bottom: 8px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -169,6 +183,10 @@ body::before {
 #sidebar-hdr-label::before {
   content: '//';
   opacity: 0.4;
+}
+#sidebar-close:hover {
+  opacity: 1 !important;
+  color: var(--accent);
 }
 
 #search {
@@ -297,6 +315,8 @@ body::before {
   overflow: auto;
   display: flex;
   flex-direction: column;
+  position: relative;
+  z-index: 1;
   align-items: center;
   justify-content: flex-start;
   padding: 28px 32px 20px;
@@ -317,6 +337,17 @@ body::before {
 #prompt-header .p-path { color: var(--fg); opacity: 0.5; }
 #prompt-header .p-cmd  { color: var(--fg); opacity: 0.9; }
 #prompt-header .p-flag { color: var(--base0D); opacity: 0.9;}
+
+/* ── Help text ── */
+#help-text {
+  align-self: flex-start;
+  font-size: 12px;
+  color: var(--fg);
+  margin-bottom: 16px;
+  letter-spacing: 0.02em;
+  line-height: 1.6;
+  opacity: 0.7;
+}
 
 /* ── Terminal window ── */
 #term-wrap {
@@ -404,7 +435,11 @@ body::before {
 #meta-theme-name {
   color: var(--fg);
   opacity: 0.4;
+  cursor: pointer;
+  transition: opacity 0.1s;
+  user-select: none;
 }
+#meta-theme-name:hover { opacity: 0.6; }
 #meta-theme-name span { color: var(--accent); opacity: 0.9; }
 
 /* ── Status bar ── */
@@ -442,19 +477,19 @@ body::before {
     <a id="topbar-logo" href="#">~/wt</a>
     <div id="topbar-breadcrumb">
       <span>world time TUI</span>
-      &mdash;
-      <span>119 base16 themes</span>
     </div>
     <nav id="topbar-right">
       <a href="https://github.com/abcsds/worldtime">$ github</a>
-      <a href="https://github.com/abcsds/worldtime/releases">$ releases</a>
     </nav>
   </header>
 
   <!-- Sidebar -->
   <aside id="sidebar">
     <div id="sidebar-hdr">
-      <div id="sidebar-hdr-label">themes</div>
+      <div style="display:flex; justify-content:space-between; align-items:center; width:100%; margin-bottom:8px;">
+        <div id="sidebar-hdr-label">themes</div>
+        <button id="sidebar-close" style="background:transparent; border:none; color:var(--fg); cursor:pointer; font-size:11px; opacity:0.5; padding:0; width:24px; height:24px; display:flex; align-items:center; justify-content:center; transition:opacity 0.1s;">✕</button>
+      </div>
       <div id="search-wrap">
         <input id="search" type="search" placeholder="filter themes..." autocomplete="off" spellcheck="false">
       </div>
@@ -595,6 +630,10 @@ body::before {
 <span class="p-user">visitor@terminal</span>:<span class="p-path">~/tools/worldtime</span> <span style="opacity:0.3">$</span> <span class="p-cmd">wt</span> <span class="p-flag">--date 2026-03-14</span>
     </div>
 
+    <div id="help-text">
+<span style="color:var(--base0B)">wt</span> is a terminal utility for viewing world time across multiple timezones. Customize your timezone list with <span style="color:var(--base0D)">~/.config/wt.toml</span> and use flags like <span style="color:var(--base0B)">--date</span> to view past or future dates.
+    </div>
+
     <div id="term-wrap">
       <div id="term-window">
         <div id="term-bar">
@@ -643,8 +682,6 @@ body::before {
     <div id="meta-row">
       <div>
         <a href="https://github.com/abcsds/worldtime">github.com/abcsds/worldtime</a>
-        &nbsp;&middot;&nbsp;
-        <a href="https://github.com/abcsds/worldtime/releases">install</a>
       </div>
       <div id="meta-theme-name">theme: <span id="current-theme-name">catppuccin mocha</span></div>
     </div>
@@ -723,6 +760,35 @@ document.querySelectorAll('.fb').forEach(btn => {
 window.addEventListener('DOMContentLoaded', () => {
   const sel = document.querySelector('.ti.selected');
   if (sel) setTimeout(() => sel.scrollIntoView({block:'center'}), 80);
+});
+
+// Sidebar toggle functionality
+document.addEventListener('DOMContentLoaded', () => {
+  const sidebar = document.getElementById('sidebar');
+  const themeNameDiv = document.getElementById('meta-theme-name');
+  const closeBtn = document.getElementById('sidebar-close');
+
+  if (themeNameDiv) {
+    themeNameDiv.addEventListener('click', (e) => {
+      e.stopPropagation();
+      sidebar.classList.toggle('open');
+    });
+  }
+
+  if (closeBtn) {
+    closeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      sidebar.classList.remove('open');
+    });
+  }
+
+  // Close sidebar when a theme is selected
+  const themeList = document.getElementById('theme-list');
+  if (themeList) {
+    themeList.addEventListener('click', () => {
+      sidebar.classList.remove('open');
+    });
+  }
 });
 </script>
 </body>
