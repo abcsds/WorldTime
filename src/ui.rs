@@ -50,7 +50,216 @@ pub fn date_indicator(display_date: chrono::NaiveDate, loc_date: chrono::NaiveDa
     }
 }
 
+/// Returns the 2-char display code for a location.
+/// Uses `loc.code` if set; otherwise first 2 chars of `loc.name`, uppercased.
+pub fn location_code(name: &str, code: &Option<String>) -> String {
+    if let Some(c) = code {
+        c.chars().take(2).collect::<String>().to_uppercase()
+    } else {
+        name.chars().take(2).collect::<String>().to_uppercase()
+    }
+}
+
+/// Returns the 2-char display code for the home row.
+pub fn home_code(home_name: &str) -> String {
+    home_name.chars().take(2).collect::<String>().to_uppercase()
+}
+
 pub fn render(f: &mut Frame, app: &App, theme: &crate::theme::Theme) {
+    match app.view_mode {
+        crate::app::ViewMode::Transposed => render_transposed(f, app, theme),
+        crate::app::ViewMode::Full => render_full(f, app, theme),
+    }
+}
+
+fn render_transposed(f: &mut Frame, app: &App, theme: &crate::theme::Theme) {
+    use chrono::{Local, Offset, Timelike};
+
+    let current_hour = Local::now().hour() as usize;
+    let area = f.area();
+
+    let chunks = Layout::default()
+        .direction(Direction::Vertical)
+        .constraints([
+            Constraint::Length(1),
+            Constraint::Min(3),
+            Constraint::Length(3),
+        ])
+        .split(area);
+
+    // Title bar
+    let title_line = Line::from(vec![
+        Span::styled(" wt — World Time  ", Style::default().add_modifier(Modifier::BOLD)),
+        Span::raw(format!("  {}  ", app.display_date.format("%Y-%m-%d %A"))),
+    ]);
+    f.render_widget(Paragraph::new(title_line), chunks[0]);
+
+    // Geometry
+    // Hr column = 4 chars wide; each location column = 6 chars wide
+    let hr_width: u16 = 4;
+    let col_width: u16 = 6;
+    // -2 for table borders, -1 separator column
+    let available_w = chunks[1].width.saturating_sub(hr_width + 3);
+    let visible_cols = ((available_w) / col_width) as usize;
+    let visible_cols = visible_cols.max(1); // always show at least 1 column
+
+    // Total columns = home (index 0) + all locations
+    let total_cols = 1 + app.locations.len();
+    // Clamp col_offset so we never scroll past the last column
+    let col_offset = app.col_offset.min(total_cols.saturating_sub(1));
+
+    // Which column indices to show
+    let col_range: Vec<usize> = (col_offset..total_cols).take(visible_cols).collect();
+    let show_right_overflow = col_offset + col_range.len() < total_cols;
+    let show_left_overflow = col_offset > 0;
+
+    // Pre-compute weekend conflicts (indexed by home hour 0..24)
+    let mut all_tzs: Vec<chrono_tz::Tz> = vec![app.home_tz];
+    all_tzs.extend(app.locations.iter().map(|(_, tz)| *tz));
+    let conflicts = weekend_conflicts(app.display_date, app.home_tz, &all_tzs);
+
+    // Per-column metadata
+    struct ColData {
+        code: String,
+        delta_str: String,
+        now_str: String,
+        cells: Vec<crate::tz::HourCell>,
+    }
+
+    let now = Local::now();
+    let home_offset_secs = now.with_timezone(&app.home_tz).offset().fix().local_minus_utc();
+
+    let col_data: Vec<ColData> = col_range.iter().map(|&ci| {
+        if ci == 0 {
+            let cells = home_anchored_row(app.display_date, app.home_tz, app.home_tz);
+            let home_now = now.with_timezone(&app.home_tz);
+            ColData {
+                code: format!("🏠{}", home_code(&app.home_name)),
+                delta_str: " ±0h".to_string(),
+                now_str: home_now.format("%H:%M").to_string(),
+                cells,
+            }
+        } else {
+            let (loc, tz) = &app.locations[ci - 1];
+            let cells = home_anchored_row(app.display_date, app.home_tz, *tz);
+            let now_in_tz = now.with_timezone(tz);
+            let indicator = date_indicator(app.display_date, now_in_tz.date_naive());
+            let loc_offset_secs = now_in_tz.offset().fix().local_minus_utc();
+            let delta_h = (loc_offset_secs - home_offset_secs) / 3600;
+            ColData {
+                code: location_code(&loc.name, &loc.code),
+                delta_str: format_offset(delta_h),
+                now_str: format!("{}{}", now_in_tz.format("%H:%M"), indicator),
+                cells,
+            }
+        }
+    }).collect();
+
+    // Header row 1: "Hr" + location codes (with overflow indicators)
+    let mut name_cells: Vec<Cell> = vec![
+        Cell::from("Hr").style(Style::default().add_modifier(Modifier::BOLD))
+    ];
+    for (i, cd) in col_data.iter().enumerate() {
+        let label = if i == 0 && show_left_overflow {
+            "◀…".to_string()
+        } else if i == col_data.len() - 1 && show_right_overflow {
+            format!("{}▶", &cd.code)
+        } else {
+            cd.code.clone()
+        };
+        name_cells.push(Cell::from(label).style(Style::default().add_modifier(Modifier::BOLD)));
+    }
+    let header_row1 = Row::new(name_cells).height(1);
+
+    // Header row 2: blank Hr + delta/now subheader per col
+    let mut sub_cells: Vec<Cell> = vec![Cell::from("")];
+    for cd in &col_data {
+        let sub = format!("{} {}", cd.delta_str.trim(), cd.now_str);
+        sub_cells.push(Cell::from(sub));
+    }
+    let header_row2 = Row::new(sub_cells).height(1);
+
+    // Vertical scroll: keep focused_row visible
+    // Available data rows = inner height minus borders (2) and 2 header rows
+    let table_inner_h = chunks[1].height.saturating_sub(4) as usize;
+    let table_inner_h = table_inner_h.max(1);
+    let focused = app.focused_row.min(23);
+
+    let scroll_start = if focused < table_inner_h {
+        0
+    } else {
+        focused - table_inner_h + 1
+    };
+    let row_range: Vec<usize> = (scroll_start..24).take(table_inner_h).collect();
+
+    // Data rows
+    let data_rows: Vec<Row> = row_range.iter().map(|&h| {
+        let is_focused = h == focused;
+        let is_current = h == current_hour && app.display_date == app.today;
+
+        // Hr cell
+        let hr_label = format!("{:02}", h);
+        let hr_style = if is_focused || is_current {
+            Style::default().add_modifier(Modifier::REVERSED | Modifier::BOLD)
+        } else {
+            Style::default()
+        };
+        let hr_cell = Cell::from(hr_label).style(hr_style);
+
+        // Location cells
+        let loc_cells: Vec<Cell> = col_data.iter().map(|cd| {
+            let cell = &cd.cells[h];
+            let period = day_period(cell.local_hour);
+            let bg = period_color(period, theme);
+            let fg = period_fg(period, theme);
+            let mut style = Style::default().bg(bg).fg(fg);
+            if cell.is_weekend {
+                style = style.fg(theme.weekend_fg(bg));
+            }
+            if is_current {
+                style = style.add_modifier(Modifier::REVERSED);
+            }
+            let label = if conflicts[h] {
+                "⚠ ".to_string()
+            } else {
+                format!("{:02}", cell.local_hour)
+            };
+            Cell::from(label).style(style)
+        }).collect();
+
+        let mut all_cells = vec![hr_cell];
+        all_cells.extend(loc_cells);
+        Row::new(all_cells).height(1)
+    }).collect();
+
+    // Assemble table
+    let mut all_rows: Vec<Row> = vec![header_row1, header_row2];
+    all_rows.extend(data_rows);
+
+    let mut widths: Vec<Constraint> = vec![Constraint::Length(hr_width)];
+    for _ in &col_data {
+        widths.push(Constraint::Length(col_width));
+    }
+
+    let block_title = if show_left_overflow || show_right_overflow {
+        format!(" Timezones [{}/{}] ", col_offset + 1, total_cols)
+    } else {
+        " Timezones ".to_string()
+    };
+
+    let table = Table::new(all_rows, widths)
+        .block(Block::default().borders(Borders::ALL).title(block_title));
+    f.render_widget(table, chunks[1]);
+
+    // Footer
+    render_calendar_footer_transposed(f, app, chunks[2]);
+
+    if app.show_help {
+        render_help_overlay(f, theme);
+    }
+}
+
+fn render_full(f: &mut Frame, app: &App, theme: &crate::theme::Theme) {
     let current_hour = Local::now().hour();
     let area = f.area();
 
@@ -171,6 +380,38 @@ pub fn render(f: &mut Frame, app: &App, theme: &crate::theme::Theme) {
     if app.show_help {
         render_help_overlay(f, theme);
     }
+}
+
+fn render_calendar_footer_transposed(f: &mut Frame, app: &App, area: Rect) {
+    use chrono::{Datelike, Duration};
+    let dates: Vec<chrono::NaiveDate> = (-2i64..=2)
+        .map(|d| app.display_date + Duration::days(d))
+        .collect();
+    let mut spans: Vec<Span> = vec![Span::raw(" ◀  ")];
+    for d in &dates {
+        let is_current = *d == app.display_date;
+        let is_today = *d == app.today;
+        let label = format!(
+            " {} {:02} {} ",
+            d.format("%a"),
+            d.day(),
+            if is_today { "★" } else { " " }
+        );
+        if is_current {
+            spans.push(Span::styled(
+                label,
+                Style::default().add_modifier(Modifier::REVERSED | Modifier::BOLD),
+            ));
+        } else {
+            spans.push(Span::raw(label));
+        }
+    }
+    spans.push(Span::raw("  ▶   []:day  ↑↓:row  ←→:col  f:full  q:quit  ?:help"));
+
+    let line = Line::from(spans);
+    let block = Block::default().borders(Borders::ALL).title(" Calendar ");
+    let para = Paragraph::new(line).block(block);
+    f.render_widget(para, area);
 }
 
 fn render_calendar_footer(f: &mut Frame, app: &App, area: Rect) {
@@ -343,5 +584,26 @@ mod tests {
         let display = NaiveDate::from_ymd_opt(2026, 3, 14).unwrap();
         let loc_date = NaiveDate::from_ymd_opt(2026, 3, 16).unwrap();
         assert_eq!(date_indicator(display, loc_date), " +2");
+    }
+
+    #[test]
+    fn test_location_code_uses_code_field() {
+        assert_eq!(location_code("Seoul", &Some("SE".to_string())), "SE");
+    }
+
+    #[test]
+    fn test_location_code_falls_back_to_name() {
+        assert_eq!(location_code("Vienna", &None), "VI");
+    }
+
+    #[test]
+    fn test_location_code_uppercases() {
+        assert_eq!(location_code("berlin", &None), "BE");
+    }
+
+    #[test]
+    fn test_home_code_two_chars() {
+        assert_eq!(home_code("Local (CST)"), "LO");
+        assert_eq!(home_code("HO"), "HO");
     }
 }
