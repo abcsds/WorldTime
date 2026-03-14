@@ -44,11 +44,11 @@ Target users: remote teams, travelers, open-source contributors, anyone who rout
 
 ---
 
-## 2. Core Concept: Time Columns  `❌ FAILED`
+## 2. Core Concept: Time Columns  `↩`
 
 > This is the single most critical correctness requirement. All previous implementations got this wrong.
 
-### R-01 · `❌ FAILED` · Column semantics
+### R-01 · `✅` · Column semantics
 
 The table always has **24 columns**, one per hour (0–23), anchored to the **home timezone**
 (the machine's detected local timezone, always row 0).
@@ -71,7 +71,7 @@ Vienna (CET) row: 07  08  09  …  21  22  …  06   ← shifted +7h
 When home is at 00:00 CST (= 06:00 UTC), Seoul is at 15:00 KST and Vienna is at 07:00 CET.
 When home is at 14:00 CST (= 20:00 UTC), Seoul is at 05:00 KST *next day* and Vienna at 21:00 CET.
 
-### R-02 · `❌ FAILED` · Implementation algorithm
+### R-02 · `✅` · Implementation algorithm
 
 For each column `h` (0–23):
 
@@ -82,13 +82,13 @@ For each column `h` (0–23):
 4. The cell displays `local_datetime.hour()` and colors based on that local hour's period.
 5. Weekend detection uses `local_datetime.date_naive().weekday()` for that row.
 
-### R-03 · `❌ FAILED` · Current-hour highlight
+### R-03 · `✅` · Current-hour highlight
 
 When `display_date == today`, the column where `home_hour == Local::now().hour()` is
 highlighted across **all** rows (inverted/bold modifier on top of period background).
 When navigating away from today, no column is highlighted.
 
-### R-04 · `❌ FAILED` · DST safety
+### R-04 · `👁` · DST safety
 
 `hour_cells` must never panic. Use `.earliest()` / `.latest()` fallbacks for all chrono
 `MappedLocalTime` results. See R-02.
@@ -97,7 +97,7 @@ When navigating away from today, no column is highlighted.
 
 ## 3. Rows
 
-### R-05 · `❌ FAILED` · Home row (row 0)
+### R-05 · `✅` · Home row (row 0)
 
 - Always derived from the **machine's local timezone**, auto-detected via `chrono::Local`.
 - Never relies on the first `[[locations]]` config entry to determine the home timezone.
@@ -106,7 +106,7 @@ When navigating away from today, no column is highlighted.
   (e.g., `"America/Chicago"`).
 - Home row columns are always 00–23 (by definition of the anchor in R-01).
 
-### R-06 · `🔄 WIP` · Location rows (rows 1..n)
+### R-06 · `✅` · Location rows (rows 1..n)
 
 - One row per resolved location (see §6 for resolution order), in order.
 - Each cell shows the local hour per R-02.
@@ -114,7 +114,7 @@ When navigating away from today, no column is highlighted.
 - The "Now" column shows current local time in that timezone (see R-08).
 - The "Δ" column shows offset relative to home (see R-09).
 
-### R-07 · `⬜ TODO` · Date indicator in Now column
+### R-07 · `✅` · Date indicator in Now column
 
 Each row's "Now" cell shows:
 - `HH:MM TZ` when the current local date matches `display_date` in the home timezone.
@@ -127,9 +127,9 @@ current time **and date**."
 
 ---
 
-## 4. Offset Column (Δ)  `⬜ TODO`
+## 4. Offset Column (Δ)  `✅`
 
-### R-08 · `⬜ TODO` · Δ column definition
+### R-08 · `✅` · Δ column definition
 
 Between the Location column and the Now column, display a narrow **Δ** column showing the
 offset in whole hours between that row's timezone and the home timezone at the current moment.
@@ -141,9 +141,9 @@ offset in whole hours between that row's timezone and the home timezone at the c
 
 ---
 
-## 5. Color Zones  `❌ FAILED`
+## 5. Color Zones  `↩ Has been updated: refine spec`
 
-### R-09 · `❌ FAILED` · Period-to-color mapping (theme-agnostic)
+### R-09 · `` · Period-to-color mapping (theme-agnostic)
 
 Each cell's background is determined by the **local hour displayed in that cell**:
 
@@ -164,12 +164,12 @@ For Night cells (`base01` background) use `base04` (dark foreground complement).
 implementation may detect theme polarity (light vs dark by checking if `base00` luminance > 128)
 and swap `base00`/`base07` accordingly if needed for contrast.
 
-### R-10 · `👁 REVIEW` · Weekend foreground
+### R-10 · `✅` · Weekend foreground
 
 Weekend cells (local date is Saturday or Sunday) render their hour number in `base0B` (green
 accent) regardless of day period. Background color remains the period color.
 
-### R-11 · `👁 REVIEW` · Current-hour cell highlight
+### R-11 · `✅` · Current-hour cell highlight
 
 The current-hour column cells (per R-03) get `REVERSED` applied on top of period background.
 For the header row in the same column: use `base0D` (blue accent) as background and `base00`
@@ -177,9 +177,9 @@ as foreground, plus `BOLD`.
 
 ---
 
-## 6. Configuration  `❌ FAILED`
+## 6. Configuration  `✅`
 
-### R-12 · `⬜ TODO` · Config file location
+### R-12 · `✅` · Config file location
 
 ```
 ~/.config/worldtime/config.toml
@@ -187,7 +187,7 @@ as foreground, plus `BOLD`.
 
 Respects `$XDG_CONFIG_HOME` via the `dirs` crate.
 
-### R-13 · `⬜ TODO` · Config format
+### R-13 · `✅` · Config format
 
 ```toml
 # Optional: display name for the home (local) timezone row.
@@ -216,7 +216,7 @@ Each `[[locations]]` entry:
 - `name` (string, required): display label.
 - `timezone` (string, required): IANA identifier.
 
-### R-14 · `❌ FAILED` · Location resolution order
+### R-14 · `✅` · Location resolution order
 
 Locations for rows 1..n are resolved as follows (later steps override earlier):
 
@@ -232,7 +232,7 @@ Locations for rows 1..n are resolved as follows (later steps override earlier):
 
 4. **CLI `--locations`** (§7): replaces the entire non-home list (ignores config and defaults).
 
-### R-15 · `❌ FAILED` · Auto-scaffold default config
+### R-15 · `✅` · Auto-scaffold default config
 
 On first run, if `~/.config/worldtime/config.toml` does not exist, create it containing the
 built-in defaults (Seoul, Mexico City, Vienna) with comments. Print a notice to stderr.
@@ -243,9 +243,9 @@ config entries, not the application defaults.
 
 ---
 
-## 7. CLI Interface  `🔄 WIP`
+## 7. CLI Interface  `✅`
 
-### R-16 · `👁 REVIEW` · `--help` and `--version`
+### R-16 · `✅` · `--help` and `--version`
 
 ```
 wt [OPTIONS]
@@ -255,7 +255,7 @@ OPTIONS:
   -V, --version                 Print version (from Cargo.toml) and exit
 ```
 
-### R-17 · `⬜ TODO` · `--add`
+### R-17 · `✅` · `--add`
 
 ```
   --add <TZ>[,<TZ>...]          Append timezones to the location list
@@ -266,7 +266,7 @@ Parses each comma-separated value as an IANA timezone string. If unrecognised, p
 fuzzy search over all known IANA timezone names and suggests the closest match(es); if nothing
 is close, prints an error to stderr and exits 1. Appends a `Location` with `name = timezone`.
 
-### R-18 · `⬜ TODO` · `--locations`
+### R-18 · `✅` · `--locations`
 
 ```
   --locations <TZ>[,<TZ>...]    Replace the non-home location list entirely
@@ -275,7 +275,7 @@ is close, prints an error to stderr and exits 1. Appends a `Location` with `name
 
 Same parsing/validation as `--add`. Overrides config and defaults.
 
-### R-19 · `👁 REVIEW` · Interactive keys
+### R-19 · `✅` · Interactive keys
 
 ```
 KEYS (interactive):
@@ -288,14 +288,14 @@ KEYS (interactive):
 
 ---
 
-## 8. Weekend Detection & Conflict Indicator  `🐛 BROKEN`
+## 8. Weekend Detection & Conflict Indicator  `✅`
 
-### R-20 · `👁 REVIEW` · Weekend definition
+### R-20 · `✅` · Weekend definition
 
 A cell is "on a weekend" if `local_datetime.date_naive().weekday()` is Saturday or Sunday,
 where `local_datetime` is computed per R-02 (home-timezone-anchored UTC instant).
 
-### R-21 · `🐛 BROKEN` · Conflict indicator
+### R-21 · `✅` · Conflict indicator
 
 For each column `h`, if **any** row is on a weekend while **any other** row is on a weekday
 (at the same UTC instant computed per R-02), the conflicting cells of that column show `⚠`
@@ -304,15 +304,15 @@ instead of the local hour number.
 **The UTC instant for column `h` must be the same anchor used in R-02 (home timezone local
 time `h:00` → UTC), not raw UTC midnight.**
 
-### R-22 · `👁 REVIEW` · Conflict styling
+### R-22 · `↩: Some cells are inconsistant between background and foreground (green over black, then gray over black later, could you check why? It's not necesarily bad, just ensure the intent is correct, and there are no bugs. This was not asked for, but looks alright)` · Conflict styling
 
 Conflicting cells: `⚠` label, period background color retained, `base08` (red) foreground.
 
 ---
 
-## 9. Calendar Footer  `👁 REVIEW`
+## 9. Calendar Footer  `✅`
 
-### R-23 · `👁 REVIEW` · Date navigation footer (full view)
+### R-23 · `✅` · Date navigation footer (full view)
 
 Displayed at bottom (height 3, bordered). Shows 5 consecutive dates centered on `display_date`:
 
@@ -324,7 +324,7 @@ Displayed at bottom (height 3, bordered). Shows 5 consecutive dates centered on 
 - Today: marked with `★`.
 - `◀` / `▶`: visual affordances for ← / → keys.
 
-### R-24 · `⬜ TODO` · Hour navigation footer (compact view)
+### R-24 · `❌ Compact view is broken` · Hour navigation footer (compact view)
 
 In compact view (§10.2), the footer shows 5 hours centered on the focused hour:
 
@@ -340,7 +340,7 @@ In compact view (§10.2), the footer shows 5 hours centered on the focused hour:
 
 ## 10. UI Layout
 
-### R-25 · `⬜ TODO` · Full View (terminal wide enough for all 24 hour columns)
+### R-25 · `✅` · Full View (terminal wide enough for all 24 hour columns)
 
 Minimum width required: 20 (location) + 5 (Δ) + 10 (now) + 3 (separators) + 24×3 (hours) ≈ 110 chars.
 If terminal width ≥ this threshold, render the full view.
@@ -368,7 +368,7 @@ Column widths:
 | Now | 12 | `HH:MM TZ ↑↓` |
 | Each hour cell | 3 | zero-padded number or `⚠ ` |
 
-### R-26 · `⬜ TODO` · Compact View (terminal too narrow for all 24 hour columns)
+### R-26 · `❌: this wasn't implemented. Currently location names , delta, and now time get reduced to two characters, making it impossible to recognize the location` · Compact View (terminal too narrow for all 24 hour columns)
 
 When terminal width < full-view threshold, render the compact view.
 `←` / `→` move the focused hour (0–23); wrapping past hour 23 advances `display_date` by 1
@@ -401,9 +401,9 @@ Notes:
 
 ## 11. Theme / base16 Integration  `👁 REVIEW`
 
-### R-27 · `👁 REVIEW` · Default palette
+### R-27 · `↩: Update to new default` · Default palette
 
-Default: **Catppuccin Mocha** (dark theme). Used when no env vars are set.
+Default: **One Dark** (dark theme). Used when no env vars are set.
 
 ### R-28 · `👁 REVIEW` · Override via environment
 
@@ -463,20 +463,20 @@ Items that must be fixed before any requirement can move to `✅ APPROVED`.
 
 | ID | Severity | Status | Description | Spec ref |
 |----|----------|--------|-------------|----------|
-| B1 | Blocker | `❌` | `hour_cells()` builds each hour in LOCAL time per timezone — all rows show identical 0–23, no shifting | R-01, R-02 |
-| B2 | Blocker | `❌` | `weekend_conflicts()` anchors on raw UTC midnight, not home-TZ local time — conflict columns misalign with displayed cells | R-21 |
-| B3 | Blocker | `❌` | `.single().expect()` in `hour_cells` panics on DST transition dates | R-04 |
-| B4 | Blocker | `❌` | Home row is the first config entry, not the machine's detected local timezone | R-05 |
-| B5 | Major | `❌` | Default scaffold still writes Kansas City + León, Mx; should write Seoul, Mexico City, Vienna | R-15 |
-| B6 | Major | `⬜` | `Δ` offset column not implemented | R-08 |
-| B7 | Major | `⬜` | No compact view; narrow terminals show truncated/broken output | R-26 |
-| B8 | Major | `⬜` | `--add` and `--locations` CLI flags not implemented | R-17, R-18 |
-| B9 | Minor | `⬜` | `home_name` config key not parsed or displayed | R-05, R-13 |
-| B10 | Minor | `⬜` | Help overlay (`?`/`h`) is a no-op stub | R-19 |
-| B11 | Minor | `⬜` | `.cargo/config.toml` (local Nix linker) not gitignored | R-31 |
+| B1 | Blocker | `👁` | `hour_cells()` builds each hour in LOCAL time per timezone — all rows show identical 0–23, no shifting | R-01, R-02 |
+| B2 | Blocker | `👁` | `weekend_conflicts()` anchors on raw UTC midnight, not home-TZ local time — conflict columns misalign with displayed cells | R-21 |
+| B3 | Blocker | `👁` | `.single().expect()` in `hour_cells` panics on DST transition dates | R-04 |
+| B4 | Blocker | `✅` | Home row is the first config entry, not the machine's detected local timezone | R-05 |
+| B5 | Major | `✅` | Default scaffold still writes Kansas City + León, Mx; should write Seoul, Mexico City, Vienna | R-15 |
+| B6 | Major | `✅` | `Δ` offset column not implemented | R-08 |
+| B7 | Major | `❌` | No compact view; narrow terminals show truncated/broken output | R-26 |
+| B8 | Major | `✅` | `--add` and `--locations` CLI flags not implemented | R-17, R-18 |
+| B9 | Minor | `✅` | `home_name` config key not parsed or displayed | R-05, R-13 |
+| B10 | Minor | `✅` | Help overlay (`?`/`h`) is a no-op stub | R-19 |
+| B11 | Minor | `✅` | `.cargo/config.toml` (local Nix linker) not gitignored | R-31 |
 | B12 | Minor | `❌` | Period colors use hardcoded Catppuccin Mocha RGB instead of base16 palette slots | R-09 |
 | B13 | Minor | `⬜` | Date indicator (↑/↓) missing from Now column | R-07 |
-| B14 | Minor | `⬜` | `home_timezone` config field parsed but never wired up | R-05 |
+| B14 | Minor | `✅` | `home_timezone` config field parsed but never wired up | R-05 |
 
 ---
 

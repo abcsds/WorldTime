@@ -21,7 +21,7 @@ pub fn period_color(period: DayPeriod, theme: &crate::theme::Theme) -> Color {
 pub fn period_fg(period: DayPeriod, theme: &crate::theme::Theme) -> Color {
     match period {
         DayPeriod::Night => theme.palette[4],  // base04 — muted foreground (visible on base01)
-        _                => theme.palette[0],  // base00 — dark fg on bright accent bg
+        _                => theme.accent_fg(),  // base00 on dark, base07 on light
     }
 }
 
@@ -103,7 +103,7 @@ pub fn render(f: &mut Frame, app: &App, theme: &crate::theme::Theme) {
         let fg = period_fg(period, theme);
         let mut style = Style::default().bg(bg).fg(fg);
         if cell.is_weekend {
-            style = style.fg(theme.palette[11]); // base0B green
+            style = style.fg(theme.weekend_fg(bg)); // base0B green, contrast-adjusted
         }
         if h as u32 == current_hour && app.display_date == app.today {
             style = style.add_modifier(Modifier::REVERSED);
@@ -137,7 +137,7 @@ pub fn render(f: &mut Frame, app: &App, theme: &crate::theme::Theme) {
             let fg = period_fg(period, theme);
             let mut style = Style::default().bg(bg).fg(fg);
             if cell.is_weekend {
-                style = style.fg(theme.palette[11]); // base0B green
+                style = style.fg(theme.weekend_fg(bg)); // base0B green, contrast-adjusted
             }
             if h as u32 == current_hour && app.display_date == app.today {
                 style = style.add_modifier(Modifier::REVERSED);
@@ -278,10 +278,24 @@ mod tests {
     }
 
     #[test]
-    fn test_period_fg_day_uses_base00() {
+    fn test_period_fg_day_dark_theme_uses_base00() {
+        // Default theme (Catppuccin Mocha) is dark: base00 luma ≈ 30, well below 128.
         let theme = crate::theme::Theme::default();
+        assert!(!theme.is_light(), "default theme should be dark");
         let fg = period_fg(DayPeriod::Day, &theme);
-        assert_eq!(fg, theme.palette[0], "Day FG must be base00 (dark text on bright bg)");
+        assert_eq!(fg, theme.palette[0], "Day FG on dark theme must be base00");
+    }
+
+    #[test]
+    fn test_period_fg_day_light_theme_uses_base07() {
+        use ratatui::style::Color;
+        // Build a light theme: base00 = near-white, base07 = near-black.
+        let mut theme = crate::theme::Theme::default();
+        theme.palette[0] = Color::Rgb(0xff, 0xff, 0xff); // light background
+        theme.palette[7] = Color::Rgb(0x00, 0x00, 0x00); // dark text
+        assert!(theme.is_light(), "theme with white base00 should be light");
+        let fg = period_fg(DayPeriod::Day, &theme);
+        assert_eq!(fg, theme.palette[7], "Day FG on light theme must be base07");
     }
 
     #[test]
