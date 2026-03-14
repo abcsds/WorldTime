@@ -52,14 +52,15 @@ fn main() -> anyhow::Result<()> {
 
     let locations = if cfg.locations.is_empty() {
         vec![
-            config::Location { name: "Kansas City".into(), timezone: "America/Chicago".into() },
-            config::Location { name: "León, Mx".into(), timezone: "America/Mexico_City".into() },
+            config::Location { name: "Seoul".into(), timezone: "Asia/Seoul".into() },
+            config::Location { name: "Mexico City".into(), timezone: "America/Mexico_City".into() },
+            config::Location { name: "Vienna".into(), timezone: "Europe/Vienna".into() },
         ]
     } else {
         cfg.locations
     };
 
-    let mut app = app::App::new(locations, None, cfg.home_timezone.clone())?;
+    let mut app = app::App::new(locations, cfg.home_name.clone(), cfg.home_timezone.clone())?;
 
     // Setup terminal
     enable_raw_mode()?;
