@@ -21,16 +21,24 @@ impl Config {
         }
         std::fs::create_dir_all(path.parent().unwrap())?;
         let default_content = r#"# worldtime configuration
-# Uncomment to override auto-detected home timezone:
+# Optional: display name for the home (local) timezone row.
+# If absent, the IANA timezone string is used.
+# home_name = "Home"
+
+# Optional: override auto-detected home timezone.
 # home_timezone = "America/Chicago"
 
 [[locations]]
-name = "Kansas City"
-timezone = "America/Chicago"
+name = "Seoul"
+timezone = "Asia/Seoul"
 
 [[locations]]
-name = "León, Mx"
+name = "Mexico City"
 timezone = "America/Mexico_City"
+
+[[locations]]
+name = "Vienna"
+timezone = "Europe/Vienna"
 "#;
         std::fs::write(path, default_content)?;
         eprintln!("Created default config at {}", path.display());
@@ -86,8 +94,9 @@ timezone = "America/Mexico_City"
         Config::ensure_default(&path).unwrap();
         assert!(path.exists());
         let content = std::fs::read_to_string(&path).unwrap();
-        assert!(content.contains("Kansas City"));
-        assert!(content.contains("León, Mx"));
+        assert!(content.contains("Seoul"));
+        assert!(content.contains("Mexico City"));
+        assert!(content.contains("Vienna"));
     }
 
     #[test]
@@ -97,5 +106,31 @@ timezone = "America/Mexico_City"
         Config::ensure_default(&path).unwrap();
         Config::ensure_default(&path).unwrap(); // second call should not error
         assert!(path.exists());
+    }
+
+    #[test]
+    fn test_home_name_parsed() {
+        let toml_str = r#"
+home_name = "My Office"
+
+[[locations]]
+name = "Seoul"
+timezone = "Asia/Seoul"
+"#;
+        let cfg: Config = toml::from_str(toml_str).unwrap();
+        assert_eq!(cfg.home_name, Some("My Office".to_string()));
+    }
+
+    #[test]
+    fn test_default_scaffold_has_correct_locations() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("worldtime").join("config.toml");
+        Config::ensure_default(&path).unwrap();
+        let content = std::fs::read_to_string(&path).unwrap();
+        assert!(content.contains("Seoul"), "should contain Seoul");
+        assert!(content.contains("Mexico City"), "should contain Mexico City");
+        assert!(content.contains("Vienna"), "should contain Vienna");
+        assert!(!content.contains("Kansas City"), "must NOT contain Kansas City");
+        assert!(!content.contains("León"), "must NOT contain León");
     }
 }
