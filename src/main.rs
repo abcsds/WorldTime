@@ -124,6 +124,11 @@ fn main() -> anyhow::Result<()> {
     let cfg = config::Config::load()?;
     let theme = theme::load_from_env();
 
+    // Warn if --add is ignored due to --locations being specified
+    if args.locations.is_some() && !args.add.is_empty() {
+        eprintln!("wt: warning: --add is ignored when --locations is also specified");
+    }
+
     // Apply CLI overrides per R-14
     let locations = if let Some(cli_locs) = args.locations {
         // --locations: replace everything
