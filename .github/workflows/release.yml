@@ -11,6 +11,9 @@ on:
         required: true
         type: string
 
+permissions:
+  contents: write
+
 jobs:
   build:
     name: Build ${{ matrix.target }}
@@ -49,8 +52,6 @@ jobs:
         run: cargo build --release --target ${{ matrix.target }}
 
       - name: Upload Release Asset
-        uses: softprops/action-gh-release@v1
-        with:
-          files: target/${{ matrix.target }}/release/${{ matrix.artifact_name }}
+        run: gh release upload ${{ github.ref_name }} target/${{ matrix.target }}/release/${{ matrix.artifact_name }}#${{ matrix.asset_name }} --clobber
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
